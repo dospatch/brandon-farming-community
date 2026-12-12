@@ -1,61 +1,134 @@
 require('dotenv').config();
 const http=require('node:http');
-const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder}=require('discord.js');
+const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,REST,Routes}=require('discord.js');
 const {setup,staffNames}=require('./layout');
 const {commands}=require('./commands');
-const {REST,Routes}=require('discord.js');
 
 const port=Number(process.env.PORT)||10000;
+const client=new Client({intents:[GatewayIntentBits.Guilds]});
+
 const healthServer=http.createServer((req,res)=>{
- if(req.url==='/health'||req.url==='/'){
-  const body=JSON.stringify({status:'ok',service:'Brandon Farm Assistant',discord:client.isReady()?'connected':'connecting'});
-  res.writeHead(200,{'content-type':'application/json','content-length':Buffer.byteLength(body)});
-  return res.end(body);
- }
- res.writeHead(404,{'content-type':'application/json'});
- res.end(JSON.stringify({error:'Not found'}));
+  if(req.url==='/health'||req.url==='/'){
+    const body=JSON.stringify({status:'ok',service:'Brandon Farm Assistant',discord:client.isReady()?'connected':'connecting'});
+    res.writeHead(200,{'content-type':'application/json','content-length':Buffer.byteLength(body)});
+    return res.end(body);
+  }
+  res.writeHead(404,{'content-type':'application/json'});
+  res.end(JSON.stringify({error:'Not found'}));
 });
 healthServer.listen(port,'0.0.0.0',()=>console.log('Health server listening on port '+port));
 
-const client=new Client({intents:[GatewayIntentBits.Guilds]});
 client.once('clientReady',async()=>{
- console.log('Brandon Farm Assistant online: '+client.user.tag);
- if(process.env.CLIENT_ID&&process.env.GUILD_ID){
-  try{await new REST({version:'10'}).setToken(process.env.DISCORD_TOKEN).put(Routes.applicationGuildCommands(process.env.CLIENT_ID,process.env.GUILD_ID),{body:commands});console.log('Guild slash commands registered automatically.');}
-  catch(e){console.error('Slash command registration failed:',e);}
- }else console.warn('CLIENT_ID or GUILD_ID missing; slash command registration skipped.');
+  console.log('Brandon Farm Assistant online: '+client.user.tag);
+  if(process.env.CLIENT_ID&&process.env.GUILD_ID&&process.env.DISCORD_TOKEN){
+    try{
+      await new REST({version:'10'}).setToken(process.env.DISCORD_TOKEN)
+        .put(Routes.applicationGuildCommands(process.env.CLIENT_ID,process.env.GUILD_ID),{body:commands});
+      console.log('Guild slash commands registered automatically.');
+    }catch(e){console.error('Slash command registration failed:',e);}
+  }else console.warn('CLIENT_ID, GUILD_ID, or DISCORD_TOKEN missing; slash command registration skipped.');
 });
+
+const reply=(i,content,ephemeral=true)=>i.reply({content,ephemeral});
+const findChannel=(guild,envName,channelName)=>{
+  const configured=process.env[envName];
+  return (configured?guild.channels.cache.get(configured):null)
+    ||guild.channels.cache.find(c=>c.name===channelName&&c.isTextBased());
+};
+
 client.on('interactionCreate',async i=>{
- if(!i.isChatInputCommand())return;
- try{
-  const g=i.guild;
-  const reply=(content,ephemeral=true)=>i.reply({content,ephemeral});
-  switch(i.commandName){
-   case 'setup-farm':
-    if(!i.memberPermissions.has(PermissionFlagsBits.Administrator))return reply('Administrator permission required.');
-    await i.deferReply({ephemeral:true});return i.editReply(await setup(g));
-   case 'farm-help':return reply('Commands: /setup-farm /farm-help /farm-info /suggest /farm-announce /farm-poll /ticket /ticket-close /farm-server /farm-mod /farm-status');
-   case 'farm-info':return i.reply({embeds:[new EmbedBuilder().setTitle('Brandon’s Farming Community 🚜').setDescription('Real Farming. Big Dreams. One Farm at a Time.\\nhttps://discord.gg/pGByTceqx5').setColor(0x4d8b35)]});
-   case 'suggest':{const c=g.channels.cache.find(x=>x.name==='💡・suggestions')||i.channel;const m=await c.send({embeds:[new EmbedBuilder().setTitle('Suggestion').setDescription(i.options.getString('idea')).setFooter({text:i.user.tag}).setColor(0x4d8b35)]});await m.react('👍');await m.react('👎');return reply('Suggestion submitted!');}
-   case 'farm-announce':{const c=process.env.ANNOUNCEMENTS_CHANNEL_ID?g.channels.cache.get(process.env.ANNOUNCEMENTS_CHANNEL_ID):g.channels.cache.find(x=>x.name==='📢・announcements');if(!c)return reply('Announcements channel not found.');await c.send({embeds:[new EmbedBuilder().setTitle('🌾 Community Announcement').setDescription(i.options.getString('message')).setColor(0x4d8b35)]});return reply('Announcement posted.');}
-   case 'farm-poll':{const m=await i.channel.send({embeds:[new EmbedBuilder().setTitle(i.options.getString('question')).addFields({name:'🇦',value:i.options.getString('option_a'),inline:true},{name:'🇧',value:i.options.getString('option_b'),inline:true}).setColor(0x4d8b35)]});await m.react('🇦');await m.react('🇧');return reply('Poll created.');}
-   case 'ticket':{
-    const safe=i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,18)||'member';
-    const cat=g.channels.cache.find(c=>c.name==='🎟️ COMMUNITY SUPPORT'&&c.type===ChannelType.GuildCategory);
-    const staff=g.roles.cache.filter(r=>staffNames.includes(r.name));
-    const overwrites=[{id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]},{id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]},...staff.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))];
-    const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
-    await ch.send('Ticket opened by '+i.user+'; reason: '+i.options.getString('reason')+'. Moderators, farm managers, and administrators may use /ticket-close.');
-    return reply('Private ticket created: '+ch);
-   }
-   case 'ticket-close':
-    if(!i.channel.name.startsWith('ticket-'))return reply('Run this inside a ticket channel.');
-    if(!i.memberPermissions.has(PermissionFlagsBits.ManageChannels))return reply('Only moderators, farm managers, or administrators can close tickets.');
-    await i.reply({content:'Closing ticket.',ephemeral:true});return i.channel.delete('Ticket closed');
-   case 'farm-server':return i.reply({embeds:[new EmbedBuilder().setTitle('FS25 Multiplayer Server').setDescription(i.options.getString('details')).setColor(0x4d8b35)]});
-   case 'farm-mod':{const url=i.options.getString('url');if(!url.startsWith('http://')&&!url.startsWith('https://'))return reply('Enter a valid HTTP(S) URL.');return i.reply({embeds:[new EmbedBuilder().setTitle(i.options.getString('name')).setURL(url).setDescription('Shared FS25 mod. Verify compatibility and trusted source.').setColor(0x4d8b35)]});}
-   case 'farm-status':return reply('Live server telemetry is not connected yet; it needs a dedicated-server endpoint/API.');
+  if(!i.isChatInputCommand())return;
+  try{
+    const g=i.guild;
+    if(!g)return reply(i,'This command can only be used inside the community Discord server.');
+    switch(i.commandName){
+      case 'setup-farm':{
+        if(!i.memberPermissions?.has(PermissionFlagsBits.Administrator))return reply(i,'Administrator permission is required.');
+        await i.deferReply({ephemeral:true});
+        return i.editReply(await setup(g));
+      }
+      case 'farm-help':
+        return reply(i,'**Brandon Farm Assistant Commands**\\n/setup-farm — create or repair the server layout (Administrator)\\n/farm-info — publish your slogan and invite\\n/farm-server — post FS25 server details\\n/farm-status — check bot and Discord status\\n/farm-announce — post an announcement (Manage Server)\\n/farm-poll — create a two-choice poll\\n/suggest — submit an idea\\n/ticket — open private support\\n/ticket-close — close a ticket (Manage Channels)\\n/farm-mod — share a mod webpage');
+      case 'farm-info':{
+        const tagline=i.options.getString('tagline',true).trim();
+        const invite=i.options.getString('invite',true).trim();
+        let inviteUrl;
+        try{inviteUrl=new URL(invite);}catch{return reply(i,'Please enter a valid Discord invite URL, such as https://discord.gg/yourcode.');}
+        if(!['http:','https:'].includes(inviteUrl.protocol)||!inviteUrl.hostname.toLowerCase().includes('discord.gg')&&!inviteUrl.hostname.toLowerCase().includes('discord.com'))
+          return reply(i,'Please enter a valid Discord invite URL, such as https://discord.gg/yourcode.');
+        const embed=new EmbedBuilder().setTitle('Brandon’s Farming Community 🌾').setDescription(tagline+'\\n\\nJoin our community: '+invite).setColor(0x4d8b35);
+        const channel=findChannel(g,'COMMUNITY_INFO_CHANNEL_ID','📌・community-info')||i.channel;
+        await channel.send({embeds:[embed]});
+        return reply(i,'Community information posted in '+channel+'.');
+      }
+      case 'suggest':{
+        const channel=findChannel(g,'SUGGESTIONS_CHANNEL_ID','💡・suggestions')||i.channel;
+        const msg=await channel.send({embeds:[new EmbedBuilder().setTitle('💡 Community Suggestion').setDescription(i.options.getString('idea',true)).setFooter({text:'Submitted by '+i.user.tag}).setColor(0x4d8b35)]});
+        await msg.react('👍');await msg.react('👎');
+        return reply(i,'Your suggestion has been submitted.');
+      }
+      case 'farm-announce':{
+        if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
+        const channel=findChannel(g,'ANNOUNCEMENTS_CHANNEL_ID','📢・announcements');
+        if(!channel)return reply(i,'Announcements channel was not found. Run /setup-farm or set ANNOUNCEMENTS_CHANNEL_ID.');
+        await channel.send({embeds:[new EmbedBuilder().setTitle('🌾 Community Announcement').setDescription(i.options.getString('message',true)).setColor(0x4d8b35)]});
+        return reply(i,'Announcement posted in '+channel+'.');
+      }
+      case 'farm-poll':{
+        const msg=await i.channel.send({embeds:[new EmbedBuilder().setTitle(i.options.getString('question',true)).addFields({name:'🇦 Choice A',value:i.options.getString('option_a',true),inline:true},{name:'🇧 Choice B',value:i.options.getString('option_b',true),inline:true}).setColor(0x4d8b35)]});
+        await msg.react('🇦');await msg.react('🇧');
+        return reply(i,'Poll created.');
+      }
+      case 'ticket':{
+        const safe=i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,18)||'member';
+        const cat=g.channels.cache.find(c=>c.name==='🎟️ COMMUNITY SUPPORT'&&c.type===ChannelType.GuildCategory);
+        const staff=g.roles.cache.filter(r=>staffNames.includes(r.name));
+        const overwrites=[
+          {id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
+          {id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]},
+          {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]},
+          ...staff.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
+        ];
+        const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
+        await ch.send({content:'Ticket opened by '+i.user+'\\n**Reason:** '+i.options.getString('reason',true)+'\\nStaff can assist here. Use /ticket-close when the issue is resolved.'});
+        return reply(i,'Private ticket created: '+ch);
+      }
+      case 'ticket-close':{
+        if(!i.channel||!i.channel.name.startsWith('ticket-'))return reply(i,'Run /ticket-close inside a ticket channel.');
+        if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))return reply(i,'Manage Channels permission is required to close tickets.');
+        await i.reply({content:'Closing this ticket.',ephemeral:true});
+        return i.channel.delete('Ticket closed by '+i.user.tag);
+      }
+      case 'farm-server':{
+        if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
+        const channel=findChannel(g,'SERVER_INFO_CHANNEL_ID','📡・server-info')||i.channel;
+        await channel.send({embeds:[new EmbedBuilder().setTitle('🚜 FS25 Multiplayer Server Details').setDescription(i.options.getString('details',true)).setColor(0x4d8b35)]});
+        return reply(i,'FS25 server details posted in '+channel+'.');
+      }
+      case 'farm-mod':{
+        const raw=i.options.getString('url',true).trim();
+        let url;
+        try{url=new URL(raw);}catch{return reply(i,'Enter a valid full mod webpage URL beginning with https://');}
+        if(!['http:','https:'].includes(url.protocol))return reply(i,'Mod links must use HTTP or HTTPS.');
+        return i.reply({embeds:[new EmbedBuilder().setTitle(i.options.getString('name',true)).setURL(url.toString()).setDescription('FS25 mod link shared. Check the source and game-version compatibility before installing.').setColor(0x4d8b35)]});
+      }
+      case 'farm-status':{
+        const textChannels=g.channels.cache.filter(c=>c.type===ChannelType.GuildText).size;
+        const categories=g.channels.cache.filter(c=>c.type===ChannelType.GuildCategory).size;
+        const embed=new EmbedBuilder().setTitle('🌾 Brandon Farm Assistant Status').setColor(0x4d8b35)
+          .addFields({name:'Discord Bot',value:'🟢 Online',inline:true},{name:'Community Server',value:g.name,inline:true},{name:'Members',value:String(g.memberCount??'Unavailable'),inline:true},{name:'Text Channels',value:String(textChannels),inline:true},{name:'Categories',value:String(categories),inline:true})
+          .setDescription('The bot and Discord server are reachable. Live FS25 game-server telemetry is not connected, so in-game server uptime/player count cannot be verified here.');
+        return i.reply({embeds:[embed],ephemeral:true});
+      }
+      default:
+        return reply(i,'This command is not recognized. Run /farm-help.');
+    }
+  }catch(e){
+    console.error('Command '+i.commandName+' failed:',e);
+    const message='The command ran into a problem. Please check the bot permissions and Render logs.';
+    if(i.replied||i.deferred)await i.followUp({content:message,ephemeral:true}).catch(()=>{});
+    else await i.reply({content:message,ephemeral:true}).catch(()=>{});
   }
- }catch(e){console.error(e);if(i.replied||i.deferred)await i.followUp({content:'Command failed; inspect Render logs.',ephemeral:true}).catch(()=>{});else await i.reply({content:'Command failed; inspect Render logs.',ephemeral:true}).catch(()=>{});}
 });
+
 client.login(process.env.DISCORD_TOKEN);
