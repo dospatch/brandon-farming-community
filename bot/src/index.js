@@ -1,8 +1,22 @@
 require('dotenv').config();
+const http=require('node:http');
 const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder}=require('discord.js');
 const {setup,staffNames}=require('./layout');
+
+const port=Number(process.env.PORT)||10000;
+const healthServer=http.createServer((req,res)=>{
+ if(req.url==='/health'||req.url==='/'){
+  const body=JSON.stringify({status:'ok',service:'Brandon Farm Assistant',discord:client.isReady()?'connected':'connecting'});
+  res.writeHead(200,{'content-type':'application/json','content-length':Buffer.byteLength(body)});
+  return res.end(body);
+ }
+ res.writeHead(404,{'content-type':'application/json'});
+ res.end(JSON.stringify({error:'Not found'}));
+});
+healthServer.listen(port,'0.0.0.0',()=>console.log('Health server listening on port '+port));
+
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
-client.once('ready',()=>console.log('Brandon Farm Assistant online: '+client.user.tag));
+client.once('clientReady',()=>console.log('Brandon Farm Assistant online: '+client.user.tag));
 client.on('interactionCreate',async i=>{
  if(!i.isChatInputCommand())return;
  try{
@@ -13,7 +27,7 @@ client.on('interactionCreate',async i=>{
     if(!i.memberPermissions.has(PermissionFlagsBits.Administrator))return reply('Administrator permission required.');
     await i.deferReply({ephemeral:true});return i.editReply(await setup(g));
    case 'farm-help':return reply('Commands: /setup-farm /farm-help /farm-info /suggest /farm-announce /farm-poll /ticket /ticket-close /farm-server /farm-mod /farm-status');
-   case 'farm-info':return i.reply({embeds:[new EmbedBuilder().setTitle('Brandon’s Farming Community 🚜').setDescription('Real Farming. Big Dreams. One Farm at a Time.\nhttps://discord.gg/pGByTceqx5').setColor(0x4d8b35)]});
+   case 'farm-info':return i.reply({embeds:[new EmbedBuilder().setTitle('Brandon’s Farming Community 🚜').setDescription('Real Farming. Big Dreams. One Farm at a Time.\\nhttps://discord.gg/pGByTceqx5').setColor(0x4d8b35)]});
    case 'suggest':{const c=g.channels.cache.find(x=>x.name==='💡・suggestions')||i.channel;const m=await c.send({embeds:[new EmbedBuilder().setTitle('Suggestion').setDescription(i.options.getString('idea')).setFooter({text:i.user.tag}).setColor(0x4d8b35)}]);await m.react('👍');await m.react('👎');return reply('Suggestion submitted!');}
    case 'farm-announce':{const c=process.env.ANNOUNCEMENTS_CHANNEL_ID?g.channels.cache.get(process.env.ANNOUNCEMENTS_CHANNEL_ID):g.channels.cache.find(x=>x.name==='📢・announcements');if(!c)return reply('Announcements channel not found.');await c.send({embeds:[new EmbedBuilder().setTitle('🌾 Community Announcement').setDescription(i.options.getString('message')).setColor(0x4d8b35)]});return reply('Announcement posted.');}
    case 'farm-poll':{const m=await i.channel.send({embeds:[new EmbedBuilder().setTitle(i.options.getString('question')).addFields({name:'🇦',value:i.options.getString('option_a'),inline:true},{name:'🇧',value:i.options.getString('option_b'),inline:true}).setColor(0x4d8b35)]});await m.react('🇦');await m.react('🇧');return reply('Poll created.');}
@@ -31,7 +45,7 @@ client.on('interactionCreate',async i=>{
     if(!i.memberPermissions.has(PermissionFlagsBits.ManageChannels))return reply('Only moderators, farm managers, or administrators can close tickets.');
     await i.reply({content:'Closing ticket.',ephemeral:true});return i.channel.delete('Ticket closed');
    case 'farm-server':return i.reply({embeds:[new EmbedBuilder().setTitle('FS25 Multiplayer Server').setDescription(i.options.getString('details')).setColor(0x4d8b35)]});
-   case 'farm-mod':{const url=i.options.getString('url');if(!/^https?:\/\//i.test(url))return reply('Enter a valid HTTP(S) URL.');return i.reply({embeds:[new EmbedBuilder().setTitle(i.options.getString('name')).setURL(url).setDescription('Shared FS25 mod. Verify compatibility and trusted source.').setColor(0x4d8b35)]});}
+   case 'farm-mod':{const url=i.options.getString('url');if(!/^https?:\\/\\//i.test(url))return reply('Enter a valid HTTP(S) URL.');return i.reply({embeds:[new EmbedBuilder().setTitle(i.options.getString('name')).setURL(url).setDescription('Shared FS25 mod. Verify compatibility and trusted source.').setColor(0x4d8b35)]});}
    case 'farm-status':return reply('Live server telemetry is not connected yet; it needs a dedicated-server endpoint/API.');
   }
  }catch(e){console.error(e);if(i.replied||i.deferred)await i.followUp({content:'Command failed; inspect Render logs.',ephemeral:true}).catch(()=>{});else await i.reply({content:'Command failed; inspect Render logs.',ephemeral:true}).catch(()=>{});}
