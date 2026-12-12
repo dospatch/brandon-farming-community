@@ -48,7 +48,7 @@ client.on('interactionCreate',async i=>{
         return i.editReply(await setup(g));
       }
       case 'farm-help':
-        return reply(i,'**Brandon Farm Assistant Commands**\\n/setup-farm — create or repair the server layout (Administrator)\\n/farm-info — publish your slogan and invite\\n/farm-server — post FS25 server details\\n/farm-status — check bot and Discord status\\n/farm-announce — post an announcement (Manage Server)\\n/farm-poll — create a two-choice poll\\n/suggest — submit an idea\\n/ticket — open private support\\n/ticket-close — close a ticket (Manage Channels)\\n/farm-mod — share a mod webpage');
+        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-info — publish your slogan and invite\n/farm-server — post FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage');
       case 'farm-info':{
         const tagline=i.options.getString('tagline',true).trim();
         const invite=i.options.getString('invite',true).trim();
@@ -56,7 +56,7 @@ client.on('interactionCreate',async i=>{
         try{inviteUrl=new URL(invite);}catch{return reply(i,'Please enter a valid Discord invite URL, such as https://discord.gg/yourcode.');}
         if(!['http:','https:'].includes(inviteUrl.protocol)||!inviteUrl.hostname.toLowerCase().includes('discord.gg')&&!inviteUrl.hostname.toLowerCase().includes('discord.com'))
           return reply(i,'Please enter a valid Discord invite URL, such as https://discord.gg/yourcode.');
-        const embed=new EmbedBuilder().setTitle('Brandon’s Farming Community 🌾').setDescription(tagline+'\\n\\nJoin our community: '+invite).setColor(0x4d8b35);
+        const embed=new EmbedBuilder().setTitle('Brandon’s Farming Community 🌾').setDescription(tagline+'\n\nJoin our community: '+invite).setColor(0x4d8b35);
         const channel=findChannel(g,'COMMUNITY_INFO_CHANNEL_ID','📌・community-info')||i.channel;
         await channel.send({embeds:[embed]});
         return reply(i,'Community information posted in '+channel+'.');
@@ -90,7 +90,7 @@ client.on('interactionCreate',async i=>{
           ...staff.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
         ];
         const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
-        await ch.send({content:'Ticket opened by '+i.user+'\\n**Reason:** '+i.options.getString('reason',true)+'\\nStaff can assist here. Use /ticket-close when the issue is resolved.'});
+        await ch.send({content:'Ticket opened by '+i.user+'\n**Reason:** '+i.options.getString('reason',true)+'\nStaff can assist here. Use /ticket-close when the issue is resolved.'});
         return reply(i,'Private ticket created: '+ch);
       }
       case 'ticket-close':{
