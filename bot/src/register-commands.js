@@ -1,0 +1,3 @@
+require('dotenv').config();const {REST,Routes}=require('discord.js');const {commands}=require('./commands');
+if(!process.env.DISCORD_TOKEN||!process.env.CLIENT_ID||!process.env.GUILD_ID)throw Error('Set DISCORD_TOKEN, CLIENT_ID, GUILD_ID');
+new REST({version:'10'}).setToken(process.env.DISCORD_TOKEN).put(Routes.applicationGuildCommands(process.env.CLIENT_ID,process.env.GUILD_ID),{body:commands}).then(()=>console.log('Slash commands registered')).catch(console.error);
