@@ -1,14 +1,19 @@
 const {SlashCommandBuilder,PermissionFlagsBits}=require('discord.js');
-module.exports.commands=[
-new SlashCommandBuilder().setName('setup-farm').setDescription('Create missing community layout items').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-new SlashCommandBuilder().setName('farm-help').setDescription('Farm Assistant help'),
-new SlashCommandBuilder().setName('farm-info').setDescription('Community information'),
-new SlashCommandBuilder().setName('suggest').setDescription('Submit a suggestion').addStringOption(o=>o.setName('idea').setDescription('Suggestion').setRequired(true).setMaxLength(1000)),
-new SlashCommandBuilder().setName('farm-announce').setDescription('Post announcement').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addStringOption(o=>o.setName('message').setDescription('Message').setRequired(true).setMaxLength(1900)),
-new SlashCommandBuilder().setName('farm-poll').setDescription('Create poll').addStringOption(o=>o.setName('question').setDescription('Question').setRequired(true)).addStringOption(o=>o.setName('option_a').setDescription('Choice A').setRequired(true)).addStringOption(o=>o.setName('option_b').setDescription('Choice B').setRequired(true)),
-new SlashCommandBuilder().setName('ticket').setDescription('Open support ticket').addStringOption(o=>o.setName('reason').setDescription('Reason').setRequired(true).setMaxLength(500)),
-new SlashCommandBuilder().setName('ticket-close').setDescription('Close ticket').setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
-new SlashCommandBuilder().setName('farm-server').setDescription('Post FS25 server details').addStringOption(o=>o.setName('details').setDescription('Server details').setRequired(true).setMaxLength(1000)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-new SlashCommandBuilder().setName('farm-mod').setDescription('Share mod URL').addStringOption(o=>o.setName('name').setDescription('Mod name').setRequired(true)).addStringOption(o=>o.setName('url').setDescription('HTTP URL').setRequired(true)),
-new SlashCommandBuilder().setName('farm-status').setDescription('FS25 server status explanation')
+
+const commands=[
+  new SlashCommandBuilder().setName('setup-farm').setDescription('Create or repair the community layout').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName('farm-help').setDescription('Show the Farm Assistant commands'),
+  new SlashCommandBuilder().setName('farm-info').setDescription('Publish community information')
+    .addStringOption(o=>o.setName('tagline').setDescription('Community slogan').setRequired(true).setMaxLength(250))
+    .addStringOption(o=>o.setName('invite').setDescription('Discord invite link').setRequired(true).setMaxLength(250)),
+  new SlashCommandBuilder().setName('suggest').setDescription('Submit a community suggestion').addStringOption(o=>o.setName('idea').setDescription('Your suggestion').setRequired(true).setMaxLength(1000)),
+  new SlashCommandBuilder().setName('farm-announce').setDescription('Post a community announcement').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addStringOption(o=>o.setName('message').setDescription('Announcement text').setRequired(true).setMaxLength(1900)),
+  new SlashCommandBuilder().setName('farm-poll').setDescription('Create a two-choice community poll').addStringOption(o=>o.setName('question').setDescription('Poll question').setRequired(true).setMaxLength(250)).addStringOption(o=>o.setName('option_a').setDescription('Choice A').setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName('option_b').setDescription('Choice B').setRequired(true).setMaxLength(100)),
+  new SlashCommandBuilder().setName('ticket').setDescription('Open a private support ticket').addStringOption(o=>o.setName('reason').setDescription('What do you need help with?').setRequired(true).setMaxLength(500)),
+  new SlashCommandBuilder().setName('ticket-close').setDescription('Close the current support ticket').setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+  new SlashCommandBuilder().setName('farm-server').setDescription('Post FS25 multiplayer server details').addStringOption(o=>o.setName('details').setDescription('Map, server settings, crossplay, and other details').setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder().setName('farm-mod').setDescription('Share a Farming Simulator mod link').addStringOption(o=>o.setName('name').setDescription('Mod name').setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName('url').setDescription('Full mod webpage URL').setRequired(true).setMaxLength(500)),
+  new SlashCommandBuilder().setName('farm-status').setDescription('Check the Farm Assistant and Discord status')
 ].map(c=>c.toJSON());
+
+module.exports={commands};
