@@ -1,5 +1,41 @@
 const {ChannelType,PermissionFlagsBits}=require('discord.js');
-const sections=[['🌾 COMMUNITY',['👋・welcome','📜・rules','📢・announcements','💬・general-chat','📸・farm-showcase','💡・suggestions']],['🚜 FARMING SIMULATOR 25',['🌱・fs25-chat','🧑‍🌾・find-a-farm','🛠️・mods-and-modhub','🗺️・map-discussion','🎮・multiplayer-chat','📡・server-info']],['🎉 COMMUNITY EVENTS',['🎁・giveaways','📅・events','🤝・introductions','🆘・support']],['🔒 STAFF WORKSHOP',['🛡️・staff-chat','📋・mod-logs','🎫・ticket-queue']]];
-async function setup(g){for(const name of ['Community Member','Farm Manager','Farm Helper','Moderator','Administrator'])if(!g.roles.cache.some(r=>r.name===name))await g.roles.create({name,permissions:name==='Administrator'?[PermissionFlagsBits.Administrator]:[],reason:'Farm community setup'});
-for(const [title,names] of sections){let cat=g.channels.cache.find(c=>c.name===title&&c.type===ChannelType.GuildCategory);if(!cat)cat=await g.channels.create({name:title,type:ChannelType.GuildCategory});for(const name of names)if(!g.channels.cache.some(c=>c.name===name&&c.parentId===cat.id)){const staff=name.includes('staff-chat')||name.includes('mod-logs')||name.includes('ticket-queue');const mod=g.roles.cache.find(r=>r.name==='Moderator');await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,permissionOverwrites:staff?[{id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},{id:mod.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}]:[]});}}
-return 'Layout setup complete: added only missing items; existing channels and roles retained.';}module.exports={setup};
+
+const sections=[
+  ['🌾 START HERE',['👋・welcome','📜・rules','📢・announcements','📌・community-info']],
+  ['🌱 COMMUNITY FARM',['💬・general-chat','🤝・introductions','📸・farm-showcase','💡・suggestions','🎉・community-events']],
+  ['🚜 FARMING SIMULATOR 25',['🌱・fs25-chat','🧑‍🌾・find-a-farm','🗺️・map-discussion','🛠️・mods-and-modhub','🎮・multiplayer-chat','📡・server-info','🌾・crop-talk','🚛・equipment-talk']],
+  ['🎟️ COMMUNITY SUPPORT',['🆘・support','🎫・ticket-queue']],
+  ['🔒 STAFF WORKSHOP',['🛡️・staff-chat','📋・mod-logs','📝・staff-notes']]
+];
+
+const roleNames=['Community Member','Farm Manager','Farm Helper','Moderator','Administrator'];
+
+async function setup(g){
+  for(const name of roleNames){
+    if(!g.roles.cache.some(r=>r.name===name)){
+      await g.roles.create({name,permissions:[],reason:'Brandon’s Farming Community layout setup'});
+    }
+  }
+
+  const staffRoles=roleNames.filter(n=>['Farm Manager','Farm Helper','Moderator','Administrator'].includes(n))
+    .map(n=>g.roles.cache.find(r=>r.name===n)).filter(Boolean);
+
+  for(const [title,names] of sections){
+    let cat=g.channels.cache.find(c=>c.name===title&&c.type===ChannelType.GuildCategory);
+    if(!cat)cat=await g.channels.create({name:title,type:ChannelType.GuildCategory,reason:'Farm community layout setup'});
+
+    for(const name of names){
+      if(g.channels.cache.some(c=>c.name===name&&c.parentId===cat.id))continue;
+      const privateStaff=title==='🔒 STAFF WORKSHOP'||name==='🎫・ticket-queue';
+      const overwrites=privateStaff?[
+        {id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
+        ...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
+      ]:[];
+      await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,permissionOverwrites:overwrites,reason:'Farm community layout setup'});
+    }
+  }
+
+  return 'Brandon’s Farming Community layout setup complete. Missing roles, categories, and channels were added; existing items were retained. Staff workshop and ticket queue are private.';
+}
+
+module.exports={setup};
