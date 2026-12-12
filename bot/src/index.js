@@ -2,6 +2,8 @@ require('dotenv').config();
 const http=require('node:http');
 const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder}=require('discord.js');
 const {setup,staffNames}=require('./layout');
+const {commands}=require('./commands');
+const {REST,Routes}=require('discord.js');
 
 const port=Number(process.env.PORT)||10000;
 const healthServer=http.createServer((req,res)=>{
@@ -16,7 +18,13 @@ const healthServer=http.createServer((req,res)=>{
 healthServer.listen(port,'0.0.0.0',()=>console.log('Health server listening on port '+port));
 
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
-client.once('clientReady',()=>console.log('Brandon Farm Assistant online: '+client.user.tag));
+client.once('clientReady',async()=>{
+ console.log('Brandon Farm Assistant online: '+client.user.tag);
+ if(process.env.CLIENT_ID&&process.env.GUILD_ID){
+  try{await new REST({version:'10'}).setToken(process.env.DISCORD_TOKEN).put(Routes.applicationGuildCommands(process.env.CLIENT_ID,process.env.GUILD_ID),{body:commands});console.log('Guild slash commands registered automatically.');}
+  catch(e){console.error('Slash command registration failed:',e);}
+ }else console.warn('CLIENT_ID or GUILD_ID missing; slash command registration skipped.');
+});
 client.on('interactionCreate',async i=>{
  if(!i.isChatInputCommand())return;
  try{
