@@ -1,7 +1,7 @@
 # Brandon's Farming Community — bot + website
 
 **Real Farming. Big Dreams. One Farm at a Time.**  
-Discord: https://discord.gg/pGByTceqx5  
+Discord: https://discord.gg/N4Q6WVCyhQ  
 Application ID: 1581400463805522042
 
 ## Project
