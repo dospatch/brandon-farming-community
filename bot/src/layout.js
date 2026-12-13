@@ -7,7 +7,6 @@ const sections=[
   ['🎟️ COMMUNITY SUPPORT',['🆘・support','🎫・ticket-queue']],
   ['🔒 STAFF WORKSHOP',['🛡️・staff-chat','📋・mod-logs','📝・staff-notes']]
 ];
-
 const rolePermissions={
   'Community Member':[],
   'Farm Manager':[PermissionFlagsBits.ManageGuild,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ManageMessages],
@@ -27,27 +26,21 @@ async function setup(g){
     }
     roleMap.set(name,role);
   }
-
   const staffRoles=staffNames.map(name=>roleMap.get(name)).filter(Boolean);
-  const botId=g.client.user.id;
-  const everyoneId=g.roles.everyone.id;
-
+  const botId=g.client.user.id, everyoneId=g.roles.everyone.id;
   for(const [title,names] of sections){
     const privateCategory=title==='🔒 STAFF WORKSHOP';
     let cat=g.channels.cache.find(c=>c.name===title&&c.type===ChannelType.GuildCategory);
-    if(!cat)cat=await g.channels.create({name:title,type:ChannelType.GuildCategory,reason:'Farm community layout setup'};
-
+    if(!cat)cat=await g.channels.create({name:title,type:ChannelType.GuildCategory,reason:'Farm community layout setup'});
     const categoryOverwrites=privateCategory
       ? [{id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}]
       : [{id:everyoneId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]},{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}];
     await cat.permissionOverwrites.set(categoryOverwrites,{reason:'Repair farming community category permissions'});
-
     for(const name of names){
       let channel=g.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText);
       if(!channel)channel=await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,reason:'Farm community layout setup'});
       else if(channel.parentId!==cat.id)await channel.setParent(cat.id,{lockPermissions:true,reason:'Move existing channel into the farming community layout'});
       else await channel.lockPermissions();
-
       if(name==='🎫・ticket-queue'){
         await channel.permissionOverwrites.set([{id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}],{reason:'Keep the ticket queue private to staff and the bot'});
       }
@@ -55,32 +48,28 @@ async function setup(g){
   }
   return 'Farm server setup/repair finished: roles were checked, existing channels were organized into the correct categories, missing channels were added, category permissions were synchronized, public areas were made visible, and staff/ticket queue access was kept private. Existing channels were reused to avoid duplicates.';
 }
-
 function auditServer(g){
   const issues=[];
-  const requiredRoles=Object.keys(rolePermissions);
-  for(const roleName of requiredRoles)if(!g.roles.cache.some(r=>r.name===roleName))issues.push('Missing role: '+roleName);
-
+  for(const roleName of Object.keys(rolePermissions))if(!g.roles.cache.some(r=>r.name===roleName))issues.push('Missing role: '+roleName);
   const everyoneId=g.roles.everyone.id;
   for(const [categoryName,names] of sections){
     const category=g.channels.cache.find(c=>c.name===categoryName&&c.type===ChannelType.GuildCategory);
     if(!category){issues.push('Missing category: '+categoryName);for(const n of names)issues.push('Missing channel: '+n+' (category absent)');continue;}
     const isPrivate=categoryName==='🔒 STAFF WORKSHOP';
-    const everyoneOverwrite=category.permissionOverwrites.cache.get(everyoneId);
+    const ow=category.permissionOverwrites.cache.get(everyoneId);
     if(isPrivate){
-      if(everyoneOverwrite?.allow.has(PermissionFlagsBits.ViewChannel)||!everyoneOverwrite?.deny.has(PermissionFlagsBits.ViewChannel))issues.push('Staff category is not explicitly hidden from @everyone: '+categoryName);
-    }else if(everyoneOverwrite?.deny.has(PermissionFlagsBits.ViewChannel)||!everyoneOverwrite?.allow.has(PermissionFlagsBits.ViewChannel)){
+      if(ow?.allow.has(PermissionFlagsBits.ViewChannel)||!ow?.deny.has(PermissionFlagsBits.ViewChannel))issues.push('Staff category is not explicitly hidden from @everyone: '+categoryName);
+    }else if(ow?.deny.has(PermissionFlagsBits.ViewChannel)||!ow?.allow.has(PermissionFlagsBits.ViewChannel)){
       issues.push('Public category does not explicitly allow @everyone to view: '+categoryName);
     }
-
     for(const channelName of names){
       const channel=g.channels.cache.find(c=>c.name===channelName&&c.type===ChannelType.GuildText);
       if(!channel){issues.push('Missing channel: '+channelName);continue;}
       if(channel.parentId!==category.id)issues.push('Misplaced channel: '+channelName+' (expected '+categoryName+')');
       if(channel.parentId===category.id&&!channel.permissionsLocked)issues.push('Permissions not synchronized: '+channelName);
       if(channelName==='🎫・ticket-queue'){
-        const ow=channel.permissionOverwrites.cache.get(everyoneId);
-        if(!ow?.deny.has(PermissionFlagsBits.ViewChannel)||ow.allow.has(PermissionFlagsBits.ViewChannel))issues.push('Ticket queue is not explicitly private: '+channelName);
+        const ticketOw=channel.permissionOverwrites.cache.get(everyoneId);
+        if(!ticketOw?.deny.has(PermissionFlagsBits.ViewChannel)||ticketOw.allow.has(PermissionFlagsBits.ViewChannel))issues.push('Ticket queue is not explicitly private: '+channelName);
       }
     }
   }
