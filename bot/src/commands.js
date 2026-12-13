@@ -2,6 +2,7 @@ const {SlashCommandBuilder,PermissionFlagsBits}=require('discord.js');
 
 const commands=[
   new SlashCommandBuilder().setName('setup-farm').setDescription('Create or repair the community layout').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName('farm-audit').setDescription('Audit farming server channels, roles, and privacy (Administrator)').setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName('farm-help').setDescription('Show the Farm Assistant commands'),
   new SlashCommandBuilder().setName('farm-info').setDescription('Publish community information')
     .addStringOption(o=>o.setName('tagline').setDescription('Community slogan').setRequired(true).setMaxLength(250))
