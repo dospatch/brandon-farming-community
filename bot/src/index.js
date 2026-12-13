@@ -48,7 +48,7 @@ client.on('interactionCreate',async i=>{
         return i.editReply(await setup(g));
       }
       case 'farm-help':
-        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-info — publish your slogan and invite\n/farm-welcome — post the member welcome message\n/farm-rules — publish the community rules\n/farm-server — post FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage');
+        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
       case 'farm-welcome':{
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
         const channel=findChannel(g,'WELCOME_CHANNEL_ID','👋・welcome');
