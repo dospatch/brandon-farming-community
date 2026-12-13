@@ -37,3 +37,15 @@
 @media(max-width:1050px){.recruitment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.recruitment-grid{grid-template-columns:1fr}.recruit-card{min-height:unset;padding:22px}.recruit-card a{padding-top:14px}.recruitment-cta{align-items:flex-start;flex-direction:column;padding:20px}}
 @media(prefers-reduced-motion:reduce){.recruit-card{transition:none}}
+
+/* Farm FAQ: clear, mobile-friendly expandable answers */
+.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.faq-list details{border:1px solid #354b32;border-radius:15px;background:linear-gradient(145deg,#1b2b1d,#101a12);padding:0 18px;transition:border-color .16s ease}
+.faq-list details[open]{border-color:#8bbd5a;background:linear-gradient(145deg,#203322,#142018)}
+.faq-list summary{cursor:pointer;list-style:none;position:relative;padding:18px 28px 18px 0;color:#e1ecd8;font-size:14px;font-weight:750;line-height:1.5}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary:after{content:"+";position:absolute;right:0;top:14px;color:#b9e287;font-size:22px;font-weight:500}
+.faq-list details[open] summary:after{content:"−"}
+.faq-list details p{margin:0;padding:0 0 18px;color:#b7c7b1;font-size:13px;line-height:1.75}
+@media(max-width:760px){.faq-list{grid-template-columns:1fr}.faq-list summary{padding-top:16px;padding-bottom:16px}}
+@media(prefers-reduced-motion:reduce){.faq-list details{transition:none}}
