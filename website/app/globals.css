@@ -54,3 +54,7 @@ footer{border-top:1px solid #263a27;margin-top:35px;padding-top:24px}
  .farm-details{padding:20px}
  .support-section{padding:24px;border-radius:20px}
 }
+
+/* Keep the farm brand tagline stacked neatly beneath the wordmark */
+.brand-copy{display:block;line-height:1.35}
+.brand-copy small{display:block;margin-top:4px;font-size:9px;letter-spacing:1.8px;color:#91a58a;line-height:1.4}
