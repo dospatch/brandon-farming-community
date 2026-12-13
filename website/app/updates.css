@@ -12,3 +12,12 @@
   .updates p{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.updates article{transition:none}}
+
+/* Farming Community Hub cards and note */
+#community-hub .feature-card{transition:transform .16s ease,border-color .16s ease,background .16s ease}
+#community-hub .feature-card:hover{transform:translateY(-3px);border-color:#496847;background:linear-gradient(145deg,#203322,#17251a)}
+.hub-note{display:flex;align-items:flex-start;gap:14px;margin-top:16px;padding:17px 20px;background:#18271b;border:1px solid #2c422e;border-radius:14px}
+.hub-note>span{font-size:25px;line-height:1.2}
+.hub-note strong{font-size:14px;color:#d9edc5}
+.hub-note p{margin:6px 0 0;color:#aebdab;font-size:12px;line-height:1.6}
+@media(prefers-reduced-motion:reduce){#community-hub .feature-card{transition:none}}
