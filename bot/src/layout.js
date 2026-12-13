@@ -66,7 +66,7 @@ function auditServer(g){
       const channel=g.channels.cache.find(c=>c.name===channelName&&c.type===ChannelType.GuildText);
       if(!channel){issues.push('Missing channel: '+channelName);continue;}
       if(channel.parentId!==category.id)issues.push('Misplaced channel: '+channelName+' (expected '+categoryName+')');
-      if(channel.parentId===category.id&&!channel.permissionsLocked)issues.push('Permissions not synchronized: '+channelName);
+      if(channelName!=='🎫・ticket-queue'&&channel.parentId===category.id&&!channel.permissionsLocked)issues.push('Permissions not synchronized: '+channelName);
       if(channelName==='🎫・ticket-queue'){
         const ticketOw=channel.permissionOverwrites.cache.get(everyoneId);
         if(!ticketOw?.deny.has(PermissionFlagsBits.ViewChannel)||ticketOw.allow.has(PermissionFlagsBits.ViewChannel))issues.push('Ticket queue is not explicitly private: '+channelName);
