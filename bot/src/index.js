@@ -53,7 +53,7 @@ client.on('interactionCreate',async i=>{
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
         const channel=findChannel(g,'WELCOME_CHANNEL_ID','👋・welcome');
         if(!channel)return reply(i,'Welcome channel was not found. Run /setup-farm or set WELCOME_CHANNEL_ID.');
-        const embed=new EmbedBuilder().setTitle('🌾 Welcome to Brandon’s Farming Community!').setDescription('**Real Farming. Big Dreams. One Farm at a Time.**\\n\\nWelcome, farmer! We’re glad you joined our Farming Simulator 25 community.\\n\\n🚜 Introduce yourself and tell us what you like to farm.\\n🌱 Share your farm builds, screenshots, maps, and mods.\\n🤝 Be kind, respectful, and help fellow farmers.\\n📜 Please read the community rules before chatting.\\n🎟️ Need help? Open a support ticket.\\n\\nHave fun, and let’s grow together!').setColor(0x4d8b35);
+        const embed=new EmbedBuilder().setTitle(i.options.getString('title')?.trim()||'🌾 Welcome to Brandon’s Farming Community!').setDescription(i.options.getString('message')?.trim()||'**Real Farming. Big Dreams. One Farm at a Time.**\\n\\nWelcome, farmer! We’re glad you joined our Farming Simulator 25 community.\\n\\n🚜 Introduce yourself and tell us what you like to farm.\\n🌱 Share your farm builds, screenshots, maps, and mods.\\n🤝 Be kind, respectful, and help fellow farmers.\\n📜 Please read the community rules before chatting.\\n🎟️ Need help? Open a support ticket.\\n\\nHave fun, and let’s grow together!').setColor(0x4d8b35);
         await channel.send({embeds:[embed]});
         return reply(i,'Welcome message posted in '+channel+'.');
       }
@@ -61,7 +61,7 @@ client.on('interactionCreate',async i=>{
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
         const channel=findChannel(g,'RULES_CHANNEL_ID','📜・rules');
         if(!channel)return reply(i,'Rules channel was not found. Run /setup-farm or set RULES_CHANNEL_ID.');
-        const embed=new EmbedBuilder().setTitle('📜 Brandon’s Farming Community Rules').setDescription('Please follow these rules to keep our farm friendly and fun:\\n\\n**1. Be respectful.** Treat every member with kindness; no harassment, hate, or personal attacks.\\n**2. Keep it appropriate.** No explicit, threatening, or harmful content.\\n**3. Stay on topic.** Use the right channels for FS25, mods, maps, multiplayer, and support.\\n**4. Share safe and honest links.** Avoid scams, malicious downloads, and suspicious files.\\n**5. Respect mod creators.** Follow creator permissions and platform rules; do not claim others’ work as your own.\\n**6. No spam or advertising.** Ask staff before promoting unrelated content.\\n**7. Follow staff directions.** Moderators may act to keep the community safe and welcoming.\\n**8. Protect privacy.** Do not share personal information about yourself or others.\\n\\nBy participating, you agree to follow these guidelines. Have a great time farming!').setColor(0x4d8b35);
+        const embed=new EmbedBuilder().setTitle(i.options.getString('title')?.trim()||'📜 Brandon’s Farming Community Rules').setDescription(i.options.getString('rules')?.trim()||'Please follow these rules to keep our farm friendly and fun:\\n\\n**1. Be respectful.** Treat every member with kindness; no harassment, hate, or personal attacks.\\n**2. Keep it appropriate.** No explicit, threatening, or harmful content.\\n**3. Stay on topic.** Use the right channels for FS25, mods, maps, multiplayer, and support.\\n**4. Share safe and honest links.** Avoid scams, malicious downloads, and suspicious files.\\n**5. Respect mod creators.** Follow creator permissions and platform rules; do not claim others’ work as your own.\\n**6. No spam or advertising.** Ask staff before promoting unrelated content.\\n**7. Follow staff directions.** Moderators may act to keep the community safe and welcoming.\\n**8. Protect privacy.** Do not share personal information about yourself or others.\\n\\nBy participating, you agree to follow these guidelines. Have a great time farming!').setColor(0x4d8b35);
         await channel.send({embeds:[embed]});
         return reply(i,'Community rules posted in '+channel+'.');
       }
@@ -126,7 +126,7 @@ client.on('interactionCreate',async i=>{
         let url;
         try{url=new URL(raw);}catch{return reply(i,'Enter a valid full mod webpage URL beginning with https://');}
         if(!['http:','https:'].includes(url.protocol))return reply(i,'Mod links must use HTTP or HTTPS.');
-        return i.reply({embeds:[new EmbedBuilder().setTitle(i.options.getString('name',true)).setURL(url.toString()).setDescription('FS25 mod link shared. Check the source and game-version compatibility before installing.').setColor(0x4d8b35)]});
+        return i.reply({embeds:[new EmbedBuilder().setTitle(i.options.getString('name',true)).setURL(url.toString()).setDescription(i.options.getString('details')?.trim()||'FS25 mod link shared. Check the source and game-version compatibility before installing.').setColor(0x4d8b35)]});
       }
       case 'farm-status':{
         const textChannels=g.channels.cache.filter(c=>c.type===ChannelType.GuildText).size;
