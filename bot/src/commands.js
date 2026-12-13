@@ -6,6 +6,8 @@ const commands=[
   new SlashCommandBuilder().setName('farm-info').setDescription('Publish community information')
     .addStringOption(o=>o.setName('tagline').setDescription('Community slogan').setRequired(true).setMaxLength(250))
     .addStringOption(o=>o.setName('invite').setDescription('Discord invite link').setRequired(true).setMaxLength(250)),
+  new SlashCommandBuilder().setName('farm-welcome').setDescription('Post the community welcome message').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder().setName('farm-rules').setDescription('Post the community rules').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   new SlashCommandBuilder().setName('suggest').setDescription('Submit a community suggestion').addStringOption(o=>o.setName('idea').setDescription('Your suggestion').setRequired(true).setMaxLength(1000)),
   new SlashCommandBuilder().setName('farm-announce').setDescription('Post a community announcement').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addStringOption(o=>o.setName('message').setDescription('Announcement text').setRequired(true).setMaxLength(1900)),
   new SlashCommandBuilder().setName('farm-poll').setDescription('Create a two-choice community poll').addStringOption(o=>o.setName('question').setDescription('Poll question').setRequired(true).setMaxLength(250)).addStringOption(o=>o.setName('option_a').setDescription('Choice A').setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName('option_b').setDescription('Choice B').setRequired(true).setMaxLength(100)),
