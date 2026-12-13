@@ -48,7 +48,23 @@ client.on('interactionCreate',async i=>{
         return i.editReply(await setup(g));
       }
       case 'farm-help':
-        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-info — publish your slogan and invite\n/farm-server — post FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage');
+        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-info — publish your slogan and invite\n/farm-welcome — post the member welcome message\n/farm-rules — publish the community rules\n/farm-server — post FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage');
+      case 'farm-welcome':{
+        if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
+        const channel=findChannel(g,'WELCOME_CHANNEL_ID','👋・welcome');
+        if(!channel)return reply(i,'Welcome channel was not found. Run /setup-farm or set WELCOME_CHANNEL_ID.');
+        const embed=new EmbedBuilder().setTitle('🌾 Welcome to Brandon’s Farming Community!').setDescription('**Real Farming. Big Dreams. One Farm at a Time.**\\n\\nWelcome, farmer! We’re glad you joined our Farming Simulator 25 community.\\n\\n🚜 Introduce yourself and tell us what you like to farm.\\n🌱 Share your farm builds, screenshots, maps, and mods.\\n🤝 Be kind, respectful, and help fellow farmers.\\n📜 Please read the community rules before chatting.\\n🎟️ Need help? Open a support ticket.\\n\\nHave fun, and let’s grow together!').setColor(0x4d8b35);
+        await channel.send({embeds:[embed]});
+        return reply(i,'Welcome message posted in '+channel+'.');
+      }
+      case 'farm-rules':{
+        if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
+        const channel=findChannel(g,'RULES_CHANNEL_ID','📜・rules');
+        if(!channel)return reply(i,'Rules channel was not found. Run /setup-farm or set RULES_CHANNEL_ID.');
+        const embed=new EmbedBuilder().setTitle('📜 Brandon’s Farming Community Rules').setDescription('Please follow these rules to keep our farm friendly and fun:\\n\\n**1. Be respectful.** Treat every member with kindness; no harassment, hate, or personal attacks.\\n**2. Keep it appropriate.** No explicit, threatening, or harmful content.\\n**3. Stay on topic.** Use the right channels for FS25, mods, maps, multiplayer, and support.\\n**4. Share safe and honest links.** Avoid scams, malicious downloads, and suspicious files.\\n**5. Respect mod creators.** Follow creator permissions and platform rules; do not claim others’ work as your own.\\n**6. No spam or advertising.** Ask staff before promoting unrelated content.\\n**7. Follow staff directions.** Moderators may act to keep the community safe and welcoming.\\n**8. Protect privacy.** Do not share personal information about yourself or others.\\n\\nBy participating, you agree to follow these guidelines. Have a great time farming!').setColor(0x4d8b35);
+        await channel.send({embeds:[embed]});
+        return reply(i,'Community rules posted in '+channel+'.');
+      }
       case 'farm-info':{
         const tagline=i.options.getString('tagline',true).trim();
         const invite=i.options.getString('invite',true).trim();
