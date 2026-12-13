@@ -1,0 +1,14 @@
+/* Community updates center refinements */
+.updates article{position:relative;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.updates article:hover{transform:translateY(-2px);border-color:#496847;background:#1b2c1e}
+.updates article>div{min-width:0}
+.updates h3{line-height:1.45}
+.update-tag{min-width:72px;text-align:center;display:inline-block}
+.update-tag.pending{min-width:96px}
+@media(max-width:560px){
+  .updates article{gap:10px;padding:14px}
+  .update-tag,.update-tag.pending{min-width:0;padding:5px 7px;font-size:8px}
+  .updates h3{font-size:14px}
+  .updates p{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.updates article{transition:none}}
