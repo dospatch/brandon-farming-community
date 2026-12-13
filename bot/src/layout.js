@@ -30,26 +30,44 @@ async function setup(g){
 
   const staffRoles=staffNames.map(name=>roleMap.get(name)).filter(Boolean);
   const botId=g.client.user.id;
+  const everyoneId=g.roles.everyone.id;
 
   for(const [title,names] of sections){
+    const privateCategory=title==='🔒 STAFF WORKSHOP';
     let cat=g.channels.cache.find(c=>c.name===title&&c.type===ChannelType.GuildCategory);
     if(!cat)cat=await g.channels.create({name:title,type:ChannelType.GuildCategory,reason:'Farm community layout setup'});
 
-    for(const name of names){
-      let channel=g.channels.cache.find(c=>c.name===name&&c.parentId===cat.id&&c.type===ChannelType.GuildText);
-      if(!channel)channel=await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,reason:'Farm community layout setup'});
+    // Apply category-level access so newly created and synchronized channels inherit the intended visibility.
+    const categoryOverwrites=privateCategory
+      ? [
+          {id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},
+          ...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),
+          {id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}
+        ]
+      : [
+          {id:everyoneId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]},
+          {id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}
+        ];
+    await cat.permissionOverwrites.set(categoryOverwrites,{reason:'Repair farming community category permissions'});
 
-      const privateStaff=title==='🔒 STAFF WORKSHOP'||name==='🎫・ticket-queue';
-      if(privateStaff){
-        // Patch only the permissions needed for privacy, preserving unrelated custom overwrites.
-        await channel.permissionOverwrites.edit(g.roles.everyone.id,{ViewChannel:false},{reason:'Keep staff and ticket queue channels private'});
-        for(const role of staffRoles){
-          await channel.permissionOverwrites.edit(role.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},{reason:'Grant scoped staff access'});
-        }
-        await channel.permissionOverwrites.edit(botId,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,ManageChannels:true},{reason:'Allow Farm Assistant to manage support and staff channels'});
+    for(const name of names){
+      // Reuse and move an existing matching channel instead of creating a duplicate when it is misplaced.
+      let channel=g.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText);
+      if(!channel)channel=await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,reason:'Farm community layout setup'});
+      else if(channel.parentId!==cat.id)await channel.setParent(cat.id,{lockPermissions:true,reason:'Move existing channel into the farming community layout'});
+      else await channel.lockPermissions();
+
+      // The ticket queue is private even though its parent support category is public.
+      if(name==='🎫・ticket-queue'){
+        const ticketOverwrites=[
+          {id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},
+          ...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),
+          {id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}
+        ];
+        await channel.permissionOverwrites.set(ticketOverwrites,{reason:'Keep the ticket queue private to staff and the bot'});
       }
     }
   }
-  return 'Community layout setup complete. Missing items were added, scoped permissions were repaired, staff and ticket queue remain private, and existing channels were retained.';
+  return 'Farm server setup/repair finished: roles were checked, existing channels were organized into the correct categories, missing channels were added, category permissions were synchronized, public areas were made visible, and staff/ticket queue access was kept private. Existing channels were reused to avoid duplicates.';
 }
 module.exports={setup,staffNames};
