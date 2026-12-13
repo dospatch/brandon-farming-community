@@ -1,0 +1,15 @@
+/* Mobile navigation refinements for phone-first community browsing */
+@media(max-width:760px){
+  .sidebar{position:sticky;top:0;z-index:20;box-shadow:0 8px 24px #050a0670;backdrop-filter:blur(12px)}
+  .sidebar nav{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 6px;scrollbar-width:none}
+  .sidebar nav::-webkit-scrollbar{display:none}
+  .sidebar nav a{flex:0 0 auto;white-space:nowrap;background:#17251a;border-color:#2e432f}
+  .sidebar .join{width:100%;}
+  .content{padding-top:12px}
+  .hero{scroll-margin-top:150px}
+  .section{scroll-margin-top:150px}
+}
+@media(min-width:761px){
+  .sidebar nav a{transition:background .16s ease,border-color .16s ease,transform .16s ease}
+  .sidebar nav a:hover{transform:translateX(3px)}
+}
