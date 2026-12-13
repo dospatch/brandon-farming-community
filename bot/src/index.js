@@ -1,7 +1,7 @@
 require('dotenv').config();
 const http=require('node:http');
 const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,REST,Routes}=require('discord.js');
-const {setup,staffNames}=require('./layout');
+const {setup,staffNames,auditServer}=require('./layout');
 const {commands}=require('./commands');
 
 const port=Number(process.env.PORT)||10000;
@@ -47,8 +47,17 @@ client.on('interactionCreate',async i=>{
         await i.deferReply({ephemeral:true});
         return i.editReply(await setup(g));
       }
+      case 'farm-audit':{
+        if(!i.memberPermissions?.has(PermissionFlagsBits.Administrator))return reply(i,'Administrator permission is required.');
+        const report=auditServer(g);
+        const status=report.issueCount===0?'✅ Audit passed — no layout issues detected.':'⚠️ Audit found '+report.issueCount+' issue(s).';
+        const details=report.issues.length?report.issues.map((issue,index)=>(index+1)+'. '+issue).join('\n'):'All required roles, categories, channels, and checked privacy/sync settings passed.';
+        const embed=new EmbedBuilder().setTitle('🌾 Farming Community Server Audit').setColor(report.issueCount===0?0x4d8b35:0xd98b22)
+          .setDescription(status+'\n\n**Expected:** '+report.expectedCategories+' categories · '+report.expectedChannels+' channels\n**Issues:** '+report.issueCount+'\n\n'+details.slice(0,3900));
+        return i.reply({embeds:[embed],ephemeral:true});
+      }
       case 'farm-help':
-        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
+        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-audit — inspect server layout, roles, and privacy (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
       case 'farm-welcome':{
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
         const channel=findChannel(g,'WELCOME_CHANNEL_ID','👋・welcome');
