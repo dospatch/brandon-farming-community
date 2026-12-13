@@ -1,7 +1,7 @@
 const {ChannelType,PermissionFlagsBits}=require('discord.js');
 
 const sections=[
-  ['🌾 START HERE',['👋・welcome','📜・rules','📢・announcements','📌・community-info']],
+  ['🌾 START HERE',['👋・welcome','📜・rules','📢・announcements','📌・community-info','👤・about-me']],
   ['🌱 COMMUNITY FARM',['💬・general-chat','🤝・introductions','📸・farm-showcase','💡・suggestions','🎉・community-events']],
   ['🚜 FARMING SIMULATOR 25',['🌱・fs25-chat','🧑‍🌾・find-a-farm','🗺️・map-discussion','🛠️・mods-and-modhub','🎮・multiplayer-chat','📡・server-info','🌾・crop-talk','🚛・equipment-talk']],
   ['🎟️ COMMUNITY SUPPORT',['🆘・support','🎫・ticket-queue']],
