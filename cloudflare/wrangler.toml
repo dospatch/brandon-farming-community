@@ -1,0 +1,7 @@
+name = "brandon-farming-community-api"
+main = "worker.js"
+compatibility_date = "2026-12-15"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
