@@ -24,3 +24,13 @@ Deploy the `website` directory to Vercel, Root Directory set to `website`.
 
 ## FS25 live integration
 Game server telemetry/admin, mod synchronization, DB persistence, transcript storage, website API, and advanced monitoring require actual dedicated-server API access and credentials. Keep bot tokens/passwords secret; free-tier hosting can sleep or have limitations.
+
+## Cloudflare API
+A separate Cloudflare Worker is deployed as the public API foundation:
+- Worker: `brandon-farming-community-api`
+- Source: `cloudflare/worker.js`
+- Config: `cloudflare/wrangler.toml`
+- `GET /health` — API health response
+- `GET /api/community` — public community information
+
+The Discord bot remains a separate persistent `discord.js` Gateway process hosted on Render. The Worker does not replace the bot, store Discord credentials, or claim live bot status. A later authenticated status bridge can connect the Render bot to this API without moving the Gateway connection to Workers.
