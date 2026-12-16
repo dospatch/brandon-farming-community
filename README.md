@@ -28,6 +28,7 @@ Game server telemetry/admin, mod synchronization, DB persistence, transcript sto
 ## Cloudflare API
 A separate Cloudflare Worker is deployed as the public API foundation:
 - Worker: `brandon-farming-community-api`
+- Public base URL: `https://brandon-farming-community-api.bjcoleman652.workers.dev`
 - Source: `cloudflare/worker.js`
 - Config: `cloudflare/wrangler.toml`
 - `GET /health` — API health response
