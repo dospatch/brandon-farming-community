@@ -1,6 +1,6 @@
 require('dotenv').config();
 const http=require('node:http');
-const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,REST,Routes}=require('discord.js');
+const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,AttachmentBuilder,REST,Routes}=require('discord.js');
 const {setup,staffNames,auditServer}=require('./layout');
 const {commands}=require('./commands');
 
@@ -105,23 +105,45 @@ client.on('interactionCreate',async i=>{
         return reply(i,'Poll created.');
       }
       case 'ticket':{
+        const existing=g.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.topic==='farm-ticket-owner:'+i.user.id);
+        if(existing)return reply(i,'You already have an open support ticket: '+existing);
         const safe=i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,18)||'member';
         const cat=g.channels.cache.find(c=>c.name==='🎟️ COMMUNITY SUPPORT'&&c.type===ChannelType.GuildCategory);
         const staff=g.roles.cache.filter(r=>staffNames.includes(r.name));
         const overwrites=[
           {id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
           {id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]},
-          {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]},
+          {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.AttachFiles]},
           ...staff.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
         ];
-        const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
+        const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,topic:'farm-ticket-owner:'+i.user.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
         await ch.send({content:'Ticket opened by '+i.user+'\n**Reason:** '+i.options.getString('reason',true)+'\nStaff can assist here. Use /ticket-close when the issue is resolved.'});
         return reply(i,'Private ticket created: '+ch);
       }
       case 'ticket-close':{
         if(!i.channel||!i.channel.name.startsWith('ticket-'))return reply(i,'Run /ticket-close inside a ticket channel.');
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))return reply(i,'Manage Channels permission is required to close tickets.');
-        await i.reply({content:'Closing this ticket.',ephemeral:true});
+        await i.deferReply({ephemeral:true});
+        const logChannel=findChannel(g,'LOG_CHANNEL_ID','📋・mod-logs')||findChannel(g,'LOG_CHANNEL_ID','📝・staff-notes');
+        if(!logChannel)return i.editReply('I could not find a staff log channel, so the ticket was left open to protect its transcript.');
+        const lines=['Brandon Farming Community — Ticket Transcript','Channel: #'+i.channel.name,'Closed by: '+i.user.tag,'Created: '+i.channel.createdAt.toISOString(),''];
+        let before;
+        for(let page=0;page<10;page++){
+          const batch=await i.channel.messages.fetch({limit:100,...(before?{before}:{})});
+          if(!batch.size)break;
+          const ordered=[...batch.values()].sort((a,b)=>a.createdTimestamp-b.createdTimestamp);
+          for(const m of ordered){
+            const body=(m.content||'').replace(/\n/g,' ');
+            const files=m.attachments.map(a=>a.url).join(' ');
+            lines.push('['+m.createdAt.toISOString()+'] '+m.author.tag+': '+body+(files?' | Attachments: '+files:''));
+          }
+          before=batch.last().id;
+          if(batch.size<100)break;
+        }
+        const transcript=Buffer.from(lines.join('\n'),'utf8');
+        const file=new AttachmentBuilder(transcript,{name:i.channel.name+'-transcript.txt'});
+        await logChannel.send({content:'📁 **Ticket transcript archived** — '+i.channel.name+' (closed by '+i.user.tag+')',files:[file]});
+        await i.editReply('Transcript archived in '+logChannel+'. Closing the ticket now.');
         return i.channel.delete('Ticket closed by '+i.user.tag);
       }
       case 'farm-server':{
