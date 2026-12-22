@@ -40,13 +40,12 @@ The bot can read the GIANTS Farming Simulator dedicated-server XML stats feed an
 
 **Security:** The Link XML URL contains a read-only access code. Store it only in Render environment variables. Do not commit it to GitHub, paste it into Discord, or include it in screenshots. If it is exposed, deactivate and regenerate the Web API code in the GIANTS interface, then update Render.
 
-### Farmer applications
+### Farmer applications and access control
 Members run `/farm-apply` and answer platform, FS25 experience, availability, preferred play style, and rules agreement. The bot creates a private application channel under the existing Community Support category, visible to the applicant and staff. Farm Managers, Moderators, or Administrators can approve or decline using the buttons. Approval assigns the `Approved Farmer` role; no role is granted automatically on application.
 
-The bot uses existing categories and channels. It does not run `/setup-farm` automatically and does not create duplicate public channels. The bot needs Manage Channels, Manage Roles, Send Messages, Embed Links, Read Message History, and View Channels permissions. Its highest role must be above the `Approved Farmer` role so it can assign it.
+When the first application is submitted, the bot restricts the existing `📡・server-info` channel to the `Approved Farmer` role and staff. Approved farmers can read server details; applicants and other members cannot. The bot reuses the existing channel and does not create a duplicate. The bot needs Manage Channels, Manage Roles, Send Messages, Embed Links, Read Message History, and View Channels permissions. Its highest role must be above the `Approved Farmer` role so it can assign it.
 
-### Integration limits
-The GIANTS Web API is read-only. It can report status, connected players, map, vehicles, and mods; it cannot start/stop the server, kick players, change server settings, or approve access inside the game. Discord application approval controls the Discord role only. If the game server has no join password or other access restriction, a Discord role alone does not prevent someone from joining the public game server.
+**Game access note:** Discord role approval does not automatically change GPORTAL's in-game join password or whitelist. Keep the FS25 join password enabled and share it only in the restricted server-info channel with approved farmers. The GIANTS Web API is read-only: it can report status, connected players, map, vehicles, and mods, but cannot start/stop the server, kick players, change server settings, or approve access inside the game.
 
 ## Cloudflare API
 A separate Cloudflare Worker is deployed as the public API foundation:
