@@ -1,3 +1,6 @@
+import { getStaffAccess } from "../../lib/staff-access";
+import StaffSignOut from "../../components/staff-sign-out";
+
 const discord="https://discord.gg/N4Q6WVCyhQ";
 
 const cards=[
@@ -14,7 +17,9 @@ const tasks=[
   ["Add staff activity log","Track application decisions and important management actions.","PLANNED"]
 ];
 
-export default function StaffDashboard(){
+export default async function StaffDashboard(){
+  const access = await getStaffAccess();
+  if (!access.allowed) return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,background:"#09110b",color:"#eef5e8",fontFamily:"Arial,sans-serif"}}><section style={{maxWidth:480,padding:30,border:"1px solid #344b34",borderRadius:18,background:"#142118"}}><div style={{fontSize:38}}>🔒</div><h1>Staff access required</h1><p style={{color:"#b8c6b3",lineHeight:1.6}}>{access.reason}</p><a href="/staff/login" style={{display:"inline-block",marginTop:12,padding:"12px 16px",borderRadius:9,background:"#a3d36c",color:"#142014",fontWeight:800,textDecoration:"none"}}>Continue with Discord</a><p><a href="/" style={{color:"#badd9b"}}>Back to community website</a></p></section></main>;
   return <main className="staff-shell">
     <aside className="staff-sidebar">
       <a className="staff-brand" href="/"><span>🌾</span><div><strong>BRANDON’S</strong><small>FARM MANAGEMENT</small></div></a>
@@ -27,7 +32,7 @@ export default function StaffDashboard(){
       <div className="staff-side-bottom"><span>🌱</span><strong>Grow together.</strong><small>One farm at a time.</small><a href={discord}>Open community Discord ↗</a></div>
     </aside>
     <section className="staff-main">
-      <header className="staff-top"><div><span className="staff-kicker">BRANDON’S FARMING COMMUNITY</span><h1>Farm management</h1><p>One place for staff to oversee the community, applications, and multiplayer farm.</p></div><a className="staff-discord" href={discord}>Open Discord ↗</a></header>
+      <header className="staff-top"><div><span className="staff-kicker">BRANDON’S FARMING COMMUNITY</span><h1>Farm management</h1><p>One place for staff to oversee the community, applications, and multiplayer farm.</p></div><div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><span style={{color:"#badd9b",fontSize:12}}>Signed in: {access.userName}</span><StaffSignOut/><a className="staff-discord" href={discord}>Open Discord ↗</a></div></header>
       <div className="staff-preview"><span>PREVIEW BUILD</span><p>This dashboard layout is being built. Live member and server data will appear after secure Discord and GPORTAL connections are configured. No sample numbers are being presented as real data.</p></div>
       <section id="overview" className="staff-section"><div className="staff-section-head"><div><span className="staff-kicker">AT A GLANCE</span><h2>Community overview</h2></div><span className="staff-muted">Live data not connected</span></div>
         <div className="staff-stats">{cards.map(card=><article className="staff-stat" key={card.label}><div className="staff-stat-top"><span>{card.label}</span><b>{card.icon}</b></div><strong>{card.value}</strong><small>{card.note}</small></article>)}</div>
