@@ -1,6 +1,6 @@
 require('dotenv').config();
 const http=require('node:http');
-const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,REST,Routes}=require('discord.js');
+const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,AttachmentBuilder,REST,Routes}=require('discord.js');
 const {setup,staffNames,auditServer}=require('./layout');
 const {commands}=require('./commands');
 
@@ -105,6 +105,8 @@ client.on('interactionCreate',async i=>{
         return reply(i,'Poll created.');
       }
       case 'ticket':{
+        const existing=g.channels.cache.find(c=>c.type===ChannelType.GuildText&&c.topic==='ticket-owner:'+i.user.id);
+        if(existing)return reply(i,'You already have an open support ticket: '+existing);
         const safe=i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,18)||'member';
         const cat=g.channels.cache.find(c=>c.name==='🎟️ COMMUNITY SUPPORT'&&c.type===ChannelType.GuildCategory);
         const staff=g.roles.cache.filter(r=>staffNames.includes(r.name));
@@ -114,14 +116,25 @@ client.on('interactionCreate',async i=>{
           {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]},
           ...staff.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}))
         ];
-        const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
-        await ch.send({content:'Ticket opened by '+i.user+'\n**Reason:** '+i.options.getString('reason',true)+'\nStaff can assist here. Use /ticket-close when the issue is resolved.'});
+        const ch=await g.channels.create({name:'ticket-'+safe,type:ChannelType.GuildText,parent:cat?.id,topic:'ticket-owner:'+i.user.id,permissionOverwrites:overwrites,reason:'Private support ticket'});
+        await ch.send({content:'Ticket opened by '+i.user+'\\n**Reason:** '+i.options.getString('reason',true)+'\\nStaff can assist here. Use /ticket-close when the issue is resolved.'});
         return reply(i,'Private ticket created: '+ch);
       }
       case 'ticket-close':{
         if(!i.channel||!i.channel.name.startsWith('ticket-'))return reply(i,'Run /ticket-close inside a ticket channel.');
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))return reply(i,'Manage Channels permission is required to close tickets.');
-        await i.reply({content:'Closing this ticket.',ephemeral:true});
+        await i.deferReply({ephemeral:true});
+        const messages=await i.channel.messages.fetch({limit:100});
+        const transcript=[...messages.values()].sort((a,b)=>a.createdTimestamp-b.createdTimestamp).map(m=>{
+          const body=m.content||'';
+          const files=[...m.attachments.values()].map(a=>a.url).join(' ');
+          return '['+new Date(m.createdTimestamp).toISOString()+'] '+m.author.tag+': '+body+(files?' '+files:'');
+        }).join('\\n');
+        const logChannel=findChannel(g,'LOG_CHANNEL_ID','📋・mod-logs');
+        if(!logChannel)return i.editReply('Cannot close this ticket yet: the staff mod-logs channel was not found. Create 📋・mod-logs or set LOG_CHANNEL_ID so the transcript can be preserved.');
+        const file=new AttachmentBuilder(Buffer.from(transcript||'No messages recorded.','utf8'),{name:'ticket-transcript-'+i.channel.id+'.txt'});
+        await logChannel.send({content:'Ticket transcript for **'+i.channel.name+'** (closed by '+i.user.tag+').',files:[file]});
+        await i.editReply('Transcript saved to the staff mod-logs channel. Closing ticket.');
         return i.channel.delete('Ticket closed by '+i.user.tag);
       }
       case 'farm-server':{

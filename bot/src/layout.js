@@ -17,13 +17,15 @@ const rolePermissions={
 const staffNames=['Farm Manager','Farm Helper','Moderator','Administrator'];
 
 async function setup(g){
+  let rolesCreated=0,categoriesCreated=0,channelsCreated=0;
   const roleMap=new Map();
   for(const [name,permissions] of Object.entries(rolePermissions)){
     let role=g.roles.cache.find(r=>r.name===name);
-    if(!role)role=await g.roles.create({name,permissions,reason:'Brandon’s Farming Community role setup'});
-    else if(role.permissions.bitfield!==BigInt(permissions.reduce((bits,permission)=>bits|permission,0n))){
-      await role.setPermissions(permissions,'Apply Brandon’s Farming Community role permissions');
+    if(!role){
+      role=await g.roles.create({name,permissions,reason:'Add missing Brandon’s Farming Community role'});
+      rolesCreated++;
     }
+    // Existing role permissions are deliberately preserved.
     roleMap.set(name,role);
   }
   const staffRoles=staffNames.map(name=>roleMap.get(name)).filter(Boolean);
@@ -31,22 +33,26 @@ async function setup(g){
   for(const [title,names] of sections){
     const privateCategory=title==='🔒 STAFF WORKSHOP';
     let cat=g.channels.cache.find(c=>c.name===title&&c.type===ChannelType.GuildCategory);
-    if(!cat)cat=await g.channels.create({name:title,type:ChannelType.GuildCategory,reason:'Farm community layout setup'});
-    const categoryOverwrites=privateCategory
-      ? [{id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}]
-      : [{id:everyoneId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]},{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}];
-    await cat.permissionOverwrites.set(categoryOverwrites,{reason:'Repair farming community category permissions'});
+    if(!cat){
+      const permissionOverwrites=privateCategory
+        ? [{id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}]
+        : undefined;
+      cat=await g.channels.create({name:title,type:ChannelType.GuildCategory,permissionOverwrites,reason:'Add missing farming community category'});
+      categoriesCreated++;
+    }
+    // Existing category permissions and channel placement are deliberately preserved.
     for(const name of names){
       let channel=g.channels.cache.find(c=>c.name===name&&c.type===ChannelType.GuildText);
-      if(!channel)channel=await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,reason:'Farm community layout setup'});
-      else if(channel.parentId!==cat.id)await channel.setParent(cat.id,{lockPermissions:true,reason:'Move existing channel into the farming community layout'});
-      else await channel.lockPermissions();
-      if(name==='🎫・ticket-queue'){
-        await channel.permissionOverwrites.set([{id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}],{reason:'Keep the ticket queue private to staff and the bot'});
+      if(!channel){
+        const permissionOverwrites=name==='🎫・ticket-queue'
+          ? [{id:everyoneId,deny:[PermissionFlagsBits.ViewChannel]},...staffRoles.map(role=>({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]})),{id:botId,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}]
+          : undefined;
+        channel=await g.channels.create({name,type:ChannelType.GuildText,parent:cat.id,permissionOverwrites,reason:'Add missing farming community channel'});
+        channelsCreated++;
       }
     }
   }
-  return 'Farm server setup/repair finished: roles were checked, existing channels were organized into the correct categories, missing channels were added, category permissions were synchronized, public areas were made visible, and staff/ticket queue access was kept private. Existing channels were reused to avoid duplicates.';
+  return 'Safe setup complete. Added '+rolesCreated+' missing roles, '+categoriesCreated+' missing categories, and '+channelsCreated+' missing channels. Existing roles, channel permissions, category permissions, and channel placement were left unchanged. Run /farm-audit to review any existing layout or privacy issues before making repairs.';
 }
 function auditServer(g){
   const issues=[];
