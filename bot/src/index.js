@@ -91,7 +91,7 @@ client.on('interactionCreate',async i=>{
         const embed=new EmbedBuilder()
           .setTitle('🌾 Pending Farmer Applications')
           .setColor(0x4d8b35)
-          .setDescription(shown.length?shown.join('\\n'):'There are no applications awaiting review.')
+          .setDescription(shown.length?shown.join('\n'):'There are no applications awaiting review.')
           .setFooter({text:entries.length+' pending application(s)'+(entries.length>20?' • Showing first 20':'')});
         return i.reply({embeds:[embed],ephemeral:true});
       }
