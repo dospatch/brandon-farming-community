@@ -4,7 +4,7 @@ type StaffAccess = { allowed: true; userName: string } | { allowed: false; reaso
 
 export async function getStaffAccess(): Promise<StaffAccess> {
   const session = await auth();
-  const user = session?.user as (typeof session.user & { id?: string }) | undefined;
+  const user = session?.user as ({ id?: string; name?: string } | undefined);
   if (!user?.id) return { allowed: false, reason: "Sign in with your Discord account to continue." };
 
   const guildId = process.env.DISCORD_GUILD_ID;
