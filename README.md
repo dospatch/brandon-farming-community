@@ -14,16 +14,39 @@ Application ID: 1581419408897736747
 2. Build: `npm install`; Start: `npm start`.
 3. Register slash commands with `npm run register`.
 4. Invite using OAuth scopes `bot` and `applications.commands`, permissions Manage Channels, Manage Roles, Send Messages, Embed Links, Read Message History, Add Reactions, View Channels.
-5. Run `/setup-farm` as server Administrator. The setup preserves existing objects and only adds missing ones.
+5. Run `/setup-farm` as server Administrator only when you intentionally want to create/repair the layout. It reuses existing objects and only adds missing ones.
 
 ## Website
 Deploy the `website` directory to Vercel, Root Directory set to `website`.
 
 ## Commands
-/setup-farm, /farm-help, /farm-info, /suggest, /farm-announce, /farm-poll, /ticket, /ticket-close, /farm-server, /farm-mod, /farm-status.
+/setup-farm, /farm-audit, /farm-help, /farm-info, /farm-welcome, /farm-rules, /suggest, /farm-announce, /farm-poll, /ticket, /ticket-close, /farm-server, /farm-apply, /farm-mod, /farm-status.
 
-## FS25 live integration
-Game server telemetry/admin, mod synchronization, DB persistence, transcript storage, website API, and advanced monitoring require actual dedicated-server API access and credentials. Keep bot tokens/passwords secret; free-tier hosting can sleep or have limitations.
+## FS25 live Discord integration
+
+The bot can read the GIANTS Farming Simulator dedicated-server XML stats feed and update a live status message in the existing `📡・server-info` channel (or `SERVER_STATUS_CHANNEL_ID` when configured). It reports feed availability, server name, map, game version, current players/slots, and the active mod list. It checks once per minute by default and posts a brief notice when the feed changes between responding and unreachable.
+
+### Connect the GPORTAL server
+1. Open the GPORTAL server panel and launch **Farming Simulator Webinterface**.
+2. In the GIANTS web interface, open **Settings → Miscellaneous**.
+3. Under **Web API (RESTful)**, activate the Web API and copy the **Link XML** address.
+4. Use the externally reachable HTTPS form of that Link XML address. If the generated address contains a private/internal host and port, follow the hosting provider's external-address instructions; do not guess a port or expose the private host.
+5. In Render, open the `brandon-farm-assistant` service's Environment page and add:
+   - `FS25_STATS_URL` = the complete HTTPS Link XML URL, including its `code=` query parameter.
+   - `FS25_SERVER_IP` = the public game-server IP (currently `176.57.143.89`).
+   - `FS25_POLL_INTERVAL_MS` = `60000` (optional; minimum 30000).
+   - `SERVER_STATUS_CHANNEL_ID` = the ID of the existing server-info channel (optional; otherwise the bot finds `📡・server-info`).
+6. Save the environment variables and deploy/restart the Render service. The bot will create or update one status message in the existing channel; it will not create a new Discord channel.
+
+**Security:** The Link XML URL contains a read-only access code. Store it only in Render environment variables. Do not commit it to GitHub, paste it into Discord, or include it in screenshots. If it is exposed, deactivate and regenerate the Web API code in the GIANTS interface, then update Render.
+
+### Farmer applications
+Members run `/farm-apply` and answer platform, FS25 experience, availability, preferred play style, and rules agreement. The bot creates a private application channel under the existing Community Support category, visible to the applicant and staff. Farm Managers, Moderators, or Administrators can approve or decline using the buttons. Approval assigns the `Approved Farmer` role; no role is granted automatically on application.
+
+The bot uses existing categories and channels. It does not run `/setup-farm` automatically and does not create duplicate public channels. The bot needs Manage Channels, Manage Roles, Send Messages, Embed Links, Read Message History, and View Channels permissions. Its highest role must be above the `Approved Farmer` role so it can assign it.
+
+### Integration limits
+The GIANTS Web API is read-only. It can report status, connected players, map, vehicles, and mods; it cannot start/stop the server, kick players, change server settings, or approve access inside the game. Discord application approval controls the Discord role only. If the game server has no join password or other access restriction, a Discord role alone does not prevent someone from joining the public game server.
 
 ## Cloudflare API
 A separate Cloudflare Worker is deployed as the public API foundation:
@@ -34,18 +57,15 @@ A separate Cloudflare Worker is deployed as the public API foundation:
 - `GET /health` — API health response
 - `GET /api/community` — public community information
 
-The Discord bot remains a separate persistent `discord.js` Gateway process hosted on Render. The Worker does not replace the bot, store Discord credentials, or claim live bot status. A later authenticated status bridge can connect the Render bot to this API without moving the Gateway connection to Workers.
-
+The Discord bot remains a separate persistent `discord.js` Gateway process hosted on Render. The Worker does not replace the bot or store Discord credentials.
 
 ## Current completion notes
 - The bot registers its guild slash commands automatically after connecting to Discord.
-- Support tickets now prevent a member from opening multiple active tickets and archive up to 1,000 messages as a text transcript in the configured staff log channel before the ticket is deleted.
+- Support tickets prevent a member from opening multiple active tickets and archive up to 1,000 messages as a text transcript in the configured staff log channel before the ticket is deleted.
 - Set `LOG_CHANNEL_ID` to the private staff log channel (recommended: `📋・mod-logs`) and grant the bot View Channel, Send Messages, and Attach Files there.
 - The `.env.example` application ID matches the Brandon Farm Assistant Discord application. Keep the actual bot token and server ID in Render secrets; never commit them.
 
 ## Hosting notes
 - The Discord bot uses a persistent Discord Gateway connection. Render's free web-service tier is not suitable for reliable always-on Gateway hosting; keep the existing Render service running until another host has been tested.
-- Quaxly and Wispbyte currently advertise free Discord bot hosting, but verify current limits, terms, and GitHub deployment support before migrating.
 - For an FS25 dedicated server at no additional hosting fee, the practical option is self-hosting on a spare Windows/Linux PC that meets GIANTS' requirements, with stable internet, port forwarding, backups, and the game/server files. This is not a free cloud game server.
-- Public FS25 communities such as FarmMP offer free play on their own servers; they do not provide a private server for this project.
-- Live in-game player counts, server controls, mod sync, and game telemetry remain unimplemented until the dedicated server and its supported access method are available.
+- Public FS25 communities such as FarmMP offer free play on their own servers; they do not provide a free private server for this project.
