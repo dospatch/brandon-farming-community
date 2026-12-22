@@ -82,11 +82,14 @@ function buildFarmStatusEmbed(status = latestStatus) {
       .setFooter({ text: 'Connect the GIANTS Web API XML feed to enable live player counts.' });
   }
 
-  if (!status || status.state === 'unreachable') {
+  if (!status || status.state !== 'online') {
+    const checking = status?.state === 'checking';
     return new EmbedBuilder()
       .setTitle(STATUS_TITLE)
-      .setColor(0xd98b22)
-      .setDescription('⚠️ The FS25 stats feed is currently unreachable. This does not prove the game server is offline; check the Web API connection.')
+      .setColor(checking ? 0x9b9b9b : 0xd98b22)
+      .setDescription(checking
+        ? '⏳ The FS25 stats feed is being checked for the first time.'
+        : '⚠️ The FS25 stats feed is currently unreachable. This does not prove the game server is offline; check the Web API connection.')
       .addFields(
         { name: 'Server address', value: process.env.FS25_SERVER_IP || 'Configured', inline: true },
         { name: 'Last check', value: status?.lastCheckedAt ? new Date(status.lastCheckedAt).toLocaleString('en-US', { timeZone: 'UTC' }) + ' UTC' : 'Not checked yet', inline: true }
@@ -117,6 +120,50 @@ function statusChannel(guild) {
   const configured = process.env.SERVER_STATUS_CHANNEL_ID || process.env.SERVER_INFO_CHANNEL_ID;
   return (configured ? guild.channels.cache.get(configured) : null)
     || guild.channels.cache.find(c => c.name === '📡・server-info' && c.isTextBased());
+}
+
+async function ensureServerInfoAccess(guild, client, approvedRole) {
+  const channel = (process.env.SERVER_INFO_CHANNEL_ID ? guild.channels.cache.get(process.env.SERVER_INFO_CHANNEL_ID) : null)
+    || guild.channels.cache.find(c => c.name === '📡・server-info' && c.isTextBased());
+  if (!channel || !channel.isTextBased()) return;
+
+  const reason = 'Restrict FS25 server details to approved farmers and staff';
+  await channel.permissionOverwrites.edit(guild.roles.everyone, {
+    ViewChannel: false,
+    SendMessages: false
+  }, { reason });
+  await channel.permissionOverwrites.edit(approvedRole, {
+    ViewChannel: true,
+    ReadMessageHistory: true,
+    SendMessages: false
+  }, { reason });
+
+  for (const role of guild.roles.cache.filter(r => STAFF_REVIEW_ROLES.includes(r.name)).values()) {
+    await channel.permissionOverwrites.edit(role, {
+      ViewChannel: true,
+      ReadMessageHistory: true,
+      SendMessages: true
+    }, { reason });
+  }
+  await channel.permissionOverwrites.edit(client.user.id, {
+    ViewChannel: true,
+    ReadMessageHistory: true,
+    SendMessages: true,
+    EmbedLinks: true
+  }, { reason });
+}
+
+async function getOrCreateApprovedRole(guild) {
+  let role = guild.roles.cache.find(r => r.name === 'Approved Farmer');
+  if (!role) {
+    role = await guild.roles.create({
+      name: 'Approved Farmer',
+      permissions: [],
+      color: 0x4d8b35,
+      reason: 'Create the approved farmer access role'
+    });
+  }
+  return role;
 }
 
 async function updateStatusMessage(client) {
@@ -207,6 +254,9 @@ async function submitFarmerApplication(interaction, client) {
   );
   if (existing) return interaction.reply({ content: 'You already have an application awaiting review: ' + existing, ephemeral: true });
 
+  const approvedRole = await getOrCreateApprovedRole(guild);
+  await ensureServerInfoAccess(guild, client, approvedRole);
+
   const safeName = interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 18) || 'farmer';
   const category = guild.channels.cache.find(channel =>
     channel.type === ChannelType.GuildCategory && channel.name === '🎟️ COMMUNITY SUPPORT'
@@ -251,7 +301,7 @@ async function submitFarmerApplication(interaction, client) {
   return interaction.reply({ content: 'Your application has been submitted privately: ' + channel + '. Management will review it.', ephemeral: true });
 }
 
-async function handleFarmerApplicationButton(interaction) {
+async function handleFarmerApplicationButton(interaction, client) {
   if (!interaction.isButton() || !interaction.customId.startsWith('farmapp:')) return false;
   const [, action, applicantId] = interaction.customId.split(':');
   if (!['approve', 'deny'].includes(action) || !interaction.guild || interaction.channel?.topic !== 'farm-application-owner:' + applicantId) {
@@ -273,13 +323,8 @@ async function handleFarmerApplicationButton(interaction) {
   }
 
   if (action === 'approve') {
-    let role = interaction.guild.roles.cache.find(r => r.name === 'Approved Farmer');
-    if (!role) role = await interaction.guild.roles.create({
-      name: 'Approved Farmer',
-      permissions: [],
-      color: 0x4d8b35,
-      reason: 'Create the approved farmer access role'
-    });
+    const role = await getOrCreateApprovedRole(interaction.guild);
+    await ensureServerInfoAccess(interaction.guild, interaction.client, role);
     await applicant.roles.add(role, 'Farmer application approved by ' + interaction.user.tag);
   }
 
