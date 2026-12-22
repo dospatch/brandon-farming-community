@@ -297,7 +297,8 @@ async function submitFarmerApplication(interaction, client) {
     new ButtonBuilder().setCustomId('farmapp:deny:' + interaction.user.id).setLabel('Decline').setStyle(ButtonStyle.Danger)
   );
 
-  await channel.send({ content: '<@' + interaction.user.id + '> • Farm management will review your application here.', embeds: [embed], components: [row] });
+  const staffMentions = staffRoles.map(role => '<@&' + role.id + '>').join(' ');
+  await channel.send({ content: '<@' + interaction.user.id + '> ' + staffMentions + ' • A new farmer application is ready for management review.', allowedMentions: { users: [interaction.user.id], roles: staffRoles.map(role => role.id) }, embeds: [embed], components: [row] });
   return interaction.reply({ content: 'Your application has been submitted privately: ' + channel + '. Management will review it.', ephemeral: true });
 }
 
