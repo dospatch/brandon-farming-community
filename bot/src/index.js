@@ -3,13 +3,14 @@ const http=require('node:http');
 const {Client,GatewayIntentBits,PermissionFlagsBits,ChannelType,EmbedBuilder,AttachmentBuilder,REST,Routes}=require('discord.js');
 const {setup,staffNames,auditServer}=require('./layout');
 const {commands}=require('./commands');
+const {buildFarmStatusEmbed,getLatestFarmStatus,handleFarmerApplicationButton,startFarmStatusMonitor,submitFarmerApplication}=require('./fs25');
 
 const port=Number(process.env.PORT)||10000;
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
 
 const healthServer=http.createServer((req,res)=>{
   if(req.url==='/health'||req.url==='/'){
-    const body=JSON.stringify({status:'ok',service:'Brandon Farm Assistant',discord:client.isReady()?'connected':'connecting'});
+    const body=JSON.stringify({status:'ok',service:'Brandon Farm Assistant',discord:client.isReady()?'connected':'connecting',fs25:process.env.FS25_STATS_URL?'configured':'not_configured'});
     res.writeHead(200,{'content-type':'application/json','content-length':Buffer.byteLength(body)});
     return res.end(body);
   }
@@ -27,6 +28,7 @@ client.once('clientReady',async()=>{
       console.log('Guild slash commands registered automatically.');
     }catch(e){console.error('Slash command registration failed:',e);}
   }else console.warn('CLIENT_ID, GUILD_ID, or DISCORD_TOKEN missing; slash command registration skipped.');
+  startFarmStatusMonitor(client);
 });
 
 const reply=(i,content,ephemeral=true)=>i.reply({content,ephemeral});
@@ -37,6 +39,16 @@ const findChannel=(guild,envName,channelName)=>{
 };
 
 client.on('interactionCreate',async i=>{
+  if(i.isButton()){
+    try{
+      if(await handleFarmerApplicationButton(i))return;
+    }catch(e){
+      console.error('Farmer application review failed:',e);
+      if(i.replied||i.deferred)await i.followUp({content:'The application review could not be completed. Check bot permissions and logs.',ephemeral:true}).catch(()=>{});
+      else await i.reply({content:'The application review could not be completed. Check bot permissions and logs.',ephemeral:true}).catch(()=>{});
+      return;
+    }
+  }
   if(!i.isChatInputCommand())return;
   try{
     const g=i.guild;
@@ -57,7 +69,9 @@ client.on('interactionCreate',async i=>{
         return i.reply({embeds:[embed],ephemeral:true});
       }
       case 'farm-help':
-        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-audit — inspect server layout, roles, and privacy (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot and Discord status\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
+        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-audit — inspect server layout, roles, and privacy (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot, Discord, and live FS25 status\n/farm-apply — submit a private farmer application for management review\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
+      case 'farm-apply':
+        return submitFarmerApplication(i,client);
       case 'farm-welcome':{
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
         const channel=findChannel(g,'WELCOME_CHANNEL_ID','👋・welcome');
@@ -162,10 +176,11 @@ client.on('interactionCreate',async i=>{
       case 'farm-status':{
         const textChannels=g.channels.cache.filter(c=>c.type===ChannelType.GuildText).size;
         const categories=g.channels.cache.filter(c=>c.type===ChannelType.GuildCategory).size;
+        const status=getLatestFarmStatus();
         const embed=new EmbedBuilder().setTitle('🌾 Brandon Farm Assistant Status').setColor(0x4d8b35)
           .addFields({name:'Discord Bot',value:'🟢 Online',inline:true},{name:'Community Server',value:g.name,inline:true},{name:'Members',value:String(g.memberCount??'Unavailable'),inline:true},{name:'Text Channels',value:String(textChannels),inline:true},{name:'Categories',value:String(categories),inline:true})
-          .setDescription('The bot and Discord server are reachable. Live FS25 game-server telemetry is not connected, so in-game server uptime/player count cannot be verified here.');
-        return i.reply({embeds:[embed],ephemeral:true});
+          .setDescription(status.state==='online'?'The bot, Discord, and FS25 live stats feed are responding.':status.state==='unreachable'?'The bot and Discord are online, but the FS25 stats feed is currently unreachable.':'The bot and Discord are reachable. FS25 live telemetry is '+(status.state==='not_configured'?'not configured yet.':'waiting for its first check.'));
+        return i.reply({embeds:[embed,buildFarmStatusEmbed()],ephemeral:true});
       }
       default:
         return reply(i,'This command is not recognized. Run /farm-help.');
