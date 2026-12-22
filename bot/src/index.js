@@ -69,9 +69,32 @@ client.on('interactionCreate',async i=>{
         return i.reply({embeds:[embed],ephemeral:true});
       }
       case 'farm-help':
-        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-audit — inspect server layout, roles, and privacy (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot, Discord, and live FS25 status\n/farm-apply — submit a private farmer application for management review\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
+        return reply(i,'**Brandon Farm Assistant Commands**\n/setup-farm — create or repair the server layout (Administrator)\n/farm-audit — inspect server layout, roles, and privacy (Administrator)\n/farm-info — publish your custom slogan and invite\n/farm-welcome — post welcome; optional custom title/message\n/farm-rules — post rules; optional custom title/rules text\n/farm-server — post your custom FS25 server details\n/farm-status — check bot, Discord, and live FS25 status\n/farm-apply — submit a private farmer application for management review\n/farm-applications — view pending farmer applications (staff only)\n/farm-announce — post an announcement (Manage Server)\n/farm-poll — create a two-choice poll\n/suggest — submit an idea\n/ticket — open private support\n/ticket-close — close a ticket (Manage Channels)\n/farm-mod — share a mod webpage with optional custom details');
       case 'farm-apply':
         return submitFarmerApplication(i,client);
+      case 'farm-applications':{
+        const staffReviewer=['Farm Manager','Moderator','Administrator'];
+        const member=i.member;
+        const canReview=i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+          ||member?.roles?.cache?.some(role=>staffReviewer.includes(role.name));
+        if(!canReview)return reply(i,'Only farm management can view pending applications.');
+        const pending=g.channels.cache.filter(channel=>
+          channel.type===ChannelType.GuildText
+          &&typeof channel.topic==='string'
+          &&channel.topic.startsWith('farm-application-owner:')
+        );
+        const entries=[...pending.values()].sort((a,b)=>a.createdTimestamp-b.createdTimestamp);
+        const shown=entries.slice(0,20).map((channel,index)=>{
+          const applicantId=channel.topic.slice('farm-application-owner:'.length);
+          return (index+1)+'. '+channel+' — applicant <@'+applicantId+'>';
+        });
+        const embed=new EmbedBuilder()
+          .setTitle('🌾 Pending Farmer Applications')
+          .setColor(0x4d8b35)
+          .setDescription(shown.length?shown.join('\\n'):'There are no applications awaiting review.')
+          .setFooter({text:entries.length+' pending application(s)'+(entries.length>20?' • Showing first 20':'')});
+        return i.reply({embeds:[embed],ephemeral:true});
+      }
       case 'farm-welcome':{
         if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return reply(i,'Manage Server permission is required.');
         const channel=findChannel(g,'WELCOME_CHANNEL_ID','👋・welcome');
