@@ -15,8 +15,14 @@ const commands=[
   new SlashCommandBuilder().setName('ticket').setDescription('Open a private support ticket').addStringOption(o=>o.setName('reason').setDescription('What do you need help with?').setRequired(true).setMaxLength(500)),
   new SlashCommandBuilder().setName('ticket-close').setDescription('Close the current support ticket').setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
   new SlashCommandBuilder().setName('farm-server').setDescription('Post FS25 multiplayer server details').addStringOption(o=>o.setName('details').setDescription('Map, server settings, crossplay, and other details').setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder().setName('farm-apply').setDescription('Submit a private application to become an approved farmer')
+    .addStringOption(o=>o.setName('platform').setDescription('Your gaming platform').setRequired(true).addChoices({name:'PC',value:'PC'},{name:'PlayStation',value:'PlayStation'},{name:'Xbox',value:'Xbox'}))
+    .addStringOption(o=>o.setName('experience').setDescription('Tell us about your FS25 experience').setRequired(true).setMaxLength(500))
+    .addStringOption(o=>o.setName('availability').setDescription('When can you usually play?').setRequired(true).setMaxLength(300))
+    .addStringOption(o=>o.setName('play_style').setDescription('Solo farming, teamwork, roleplay, etc.').setRequired(true).setMaxLength(300))
+    .addBooleanOption(o=>o.setName('rules_agreed').setDescription('I have read and agree to the community rules').setRequired(true)),
   new SlashCommandBuilder().setName('farm-mod').setDescription('Share a Farming Simulator mod link').addStringOption(o=>o.setName('name').setDescription('Mod name').setRequired(true).setMaxLength(100)).addStringOption(o=>o.setName('url').setDescription('Full mod webpage URL').setRequired(true).setMaxLength(500)).addStringOption(o=>o.setName('details').setDescription('Your own mod details or compatibility notes').setRequired(false).setMaxLength(1000)),
-  new SlashCommandBuilder().setName('farm-status').setDescription('Check the Farm Assistant and Discord status')
+  new SlashCommandBuilder().setName('farm-status').setDescription('Check the Farm Assistant, Discord, and live FS25 server status')
 ].map(c=>c.toJSON());
 
 module.exports={commands};
