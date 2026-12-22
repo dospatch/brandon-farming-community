@@ -270,7 +270,7 @@ async function submitFarmerApplication(interaction, client) {
   ];
 
   const channel = await guild.channels.create({
-    name: 'application-' + safeName,
+    name: 'application-' + safeName + '-' + Date.now().toString().slice(-5),
     type: ChannelType.GuildText,
     ...(category ? { parent: category.id } : {}),
     topic: 'farm-application-owner:' + interaction.user.id,
@@ -301,7 +301,7 @@ async function submitFarmerApplication(interaction, client) {
   return interaction.reply({ content: 'Your application has been submitted privately: ' + channel + '. Management will review it.', ephemeral: true });
 }
 
-async function handleFarmerApplicationButton(interaction, client) {
+async function handleFarmerApplicationButton(interaction) {
   if (!interaction.isButton() || !interaction.customId.startsWith('farmapp:')) return false;
   const [, action, applicantId] = interaction.customId.split(':');
   if (!['approve', 'deny'].includes(action) || !interaction.guild || interaction.channel?.topic !== 'farm-application-owner:' + applicantId) {
@@ -337,6 +337,7 @@ async function handleFarmerApplicationButton(interaction, client) {
     new ActionRowBuilder().addComponents(...row.components.map(component => ButtonBuilder.from(component).setDisabled(true)))
   );
   await interaction.message.edit({ embeds: [embed], components: disabledRows });
+  await interaction.channel.setTopic('farm-application-reviewed:' + applicantId + ':' + action, 'Farmer application reviewed by ' + interaction.user.tag);
   await interaction.editReply(action === 'approve'
     ? 'Application approved. The Approved Farmer role has been assigned.'
     : 'Application marked as declined. No access role was assigned.');
