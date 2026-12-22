@@ -15,6 +15,7 @@ const commands=[
   new SlashCommandBuilder().setName('ticket').setDescription('Open a private support ticket').addStringOption(o=>o.setName('reason').setDescription('What do you need help with?').setRequired(true).setMaxLength(500)),
   new SlashCommandBuilder().setName('ticket-close').setDescription('Close the current support ticket').setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
   new SlashCommandBuilder().setName('farm-server').setDescription('Post FS25 multiplayer server details').addStringOption(o=>o.setName('details').setDescription('Map, server settings, crossplay, and other details').setRequired(true).setMaxLength(1800)).setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder().setName('farm-applications').setDescription('View pending farmer applications (staff only)'),
   new SlashCommandBuilder().setName('farm-apply').setDescription('Submit a private application to become an approved farmer')
     .addStringOption(o=>o.setName('platform').setDescription('Your gaming platform').setRequired(true).addChoices({name:'PC',value:'PC'},{name:'PlayStation',value:'PlayStation'},{name:'Xbox',value:'Xbox'}))
     .addStringOption(o=>o.setName('experience').setDescription('Tell us about your FS25 experience').setRequired(true).setMaxLength(500))
