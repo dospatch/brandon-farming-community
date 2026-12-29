@@ -22,6 +22,9 @@ Deploy the `website` directory to Vercel, Root Directory set to `website`.
 ## Commands
 /setup-farm, /farm-audit, /farm-help, /farm-info, /farm-welcome, /farm-rules, /suggest, /farm-announce, /farm-poll, /ticket, /ticket-close, /farm-server, /farm-apply, /farm-mod, /farm-status.
 
+## Discord About description
+The official updated About Me / About Server copy is maintained in [docs/discord/ABOUT.md](docs/discord/ABOUT.md). It announces that the Farming Simulator 25 multiplayer server is online and is ready to copy into the Discord profile/server description. Keep this document as the source of truth for future edits.
+
 ## FS25 live Discord integration
 
 The bot can read the GIANTS Farming Simulator dedicated-server XML stats feed and update a live status message in the existing `📡・server-info` channel (or `SERVER_STATUS_CHANNEL_ID` when configured). It reports feed availability, server name, map, game version, current players/slots, and the active mod list. It checks once per minute by default and posts a brief notice when the feed changes between responding and unreachable.
@@ -68,7 +71,6 @@ The Discord bot remains a separate persistent `discord.js` Gateway process hoste
 - The Discord bot uses a persistent Discord Gateway connection. Render's free web-service tier is not suitable for reliable always-on Gateway hosting; keep the existing Render service running until another host has been tested.
 - For an FS25 dedicated server at no additional hosting fee, the practical option is self-hosting on a spare Windows/Linux PC that meets GIANTS' requirements, with stable internet, port forwarding, backups, and the game/server files. This is not a free cloud game server.
 - Public FS25 communities such as FarmMP offer free play on their own servers; they do not provide a free private server for this project.
-
 
 ## Website staff dashboard login
 
